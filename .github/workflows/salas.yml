@@ -14,6 +14,6 @@ jobs:
       - run: npm i --no-save playwright aedes ws && npx playwright install --with-deps chromium
       - run: node test/motor.mjs
       - name: Servidores locales y averías
-        run: LENTO=1 LOCAL=1 node test/salas.mjs
+        run: PLANO=1 LOCAL=1 node test/salas.mjs
       - name: Servidores públicos reales
-        run: LENTO=1 node test/salas.mjs
+        run: PLANO=1 node test/salas.mjs

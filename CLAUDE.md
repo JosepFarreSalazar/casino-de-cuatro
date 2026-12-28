@@ -21,7 +21,7 @@ HTML, CSS i JS estàtics, sense compilació ni servidor propi.
 | `salon.js` | 3D: textures, decorat, taules i models (tot fet amb codi) |
 | `musica.js` | Jazz de fons amb Web Audio |
 | `test/motor.mjs` | Regles, sense xarxa |
-| `test/salas.mjs` | 4 mòbils simulats (Playwright). `LOCAL=1`: servidors locals i avaries |
+| `test/salas.mjs` | 4 mòbils simulats (Playwright). `LOCAL=1`: servidors locals i avaries. `PLANO=1`: sense 3D (així corre a GitHub) |
 
 - Un mòbil fa d'**àrbitre** i difon l'estat; si marxa, el relleva qui té la partida més recent (`[ep, rev]`).
 - Les cartes de tots arriben a cada mòbil: limitació acceptada.
