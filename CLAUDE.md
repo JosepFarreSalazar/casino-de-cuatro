@@ -26,7 +26,7 @@ HTML, CSS i JS estàtics, sense compilació ni servidor propi.
 - Un mòbil fa d'**àrbitre** i difon l'estat; si marxa, el relleva qui té la partida més recent (`[ep, rev]`).
 - Les cartes de tots arriben a cada mòbil: limitació acceptada.
 - A La fuga, la distància del cotxe de policia és decorat i no ha de donar pistes.
-- Si no hi ha 3D (o es tria "Jugar sin 3D"), les taules es trien en una graella i tot funciona igual.
+- Si no hi ha 3D, el mòbil va a menys de ~11 fps durant 6 s (o es tria "Jugar sin 3D"), les taules es trien en una graella i tot funciona igual.
 
 ## Decisions
 - MQTT i no WebRTC (entre mòbils amb dades sol caldre un TURN).

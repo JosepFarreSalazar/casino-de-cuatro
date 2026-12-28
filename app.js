@@ -179,7 +179,7 @@ function abreSalon() {
     try {
       M.alMover = m => { if (room && !solo && conn === 'on' && andando()) room.move(m); };
       M.alSentar = k => { if (C.open(G).includes(k)) send({ t: 'sit', v: k }); }; M.alLevantar = () => send({ t: 'up' }); M.alTocar = k => ACT.ir(k);
-      M.alAcercarse = k => { cerca = k; dirty = true; }; M.alPisar = () => { beep(82, .07, 'sine', .07); if (!U.anduvo) { U.anduvo = true; ls.set('anduvo', 1); dirty = true; } }; M.alFallar = () => { salon = 'plano'; dirty = true; };
+      M.alAcercarse = k => { cerca = k; dirty = true; }; M.alPisar = () => { beep(82, .07, 'sine', .07); if (!U.anduvo) { U.anduvo = true; ls.set('anduvo', 1); dirty = true; } }; M.alFallar = lento => { salon = 'plano'; dirty = true; if (lento) dlg('<h2>Mejor sin paseo</h2><p>Este móvil va justo para el salón en 3D. Elige mesa en la pantalla y juega igual que los demás.</p><button class="btn" style="width:100%" data-a="close">Entendido</button>'); };
       M.monta($('mundo')); salon = 'listo';
     } catch (e) { console.warn('Sin 3D:', e.message); salon = 'plano'; }
     dirty = true;

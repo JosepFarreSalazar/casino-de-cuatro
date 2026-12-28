@@ -9,7 +9,7 @@ const ESTORBOS = [...Object.values(MESAS).map(m => [m.x, m.z, m.w, m.d]), [0, -7
 const rumbo = (x, z, a, b) => Math.atan2(x - a, z - b), giro = a => Math.atan2(Math.sin(a), Math.cos(a)); // hacia dónde mirar, y vuelta más corta
 const suave = (k, dt) => 1 - Math.exp(-k * dt);
 
-let R, S, cam, lienzo, visible = false, listo = false, reloj = 0, ultimo = 0, calidad = 1, lento = 0, cerca = null, enviado = '', tEnvio = 0;
+let R, S, cam, lienzo, visible = false, listo = false, reloj = 0, ultimo = 0, calidad = 1, lento = 0, penas = 0, cerca = null, enviado = '', tEnvio = 0;
 const yo = { x: 0, z: 7.2, g: 0, p: -.04, vx: 0, vz: 0, y: OJOS, cg: 0, cp: -.04, silla: '', paso: 0, ruta: null, atasco: 0 };
 const gente = new Map(), remotos = new Map(), aros = {}, letreros = {};
 let datos = { P: [], abiertas: [], cita: '', yo: null };
@@ -126,8 +126,9 @@ function silla() { // sentarse y levantarse mandan desde app.js: aquí solo se a
 }
 function fotograma(t) {
   requestAnimationFrame(fotograma); if (!visible || !listo || document.hidden) { ultimo = t; return; }
-  const crudo = (t - ultimo) / 1000, dt = Math.min(.05, crudo); ultimo = t; reloj += dt;
+  const crudo = (t - ultimo) / 1000, dt = Math.min(.1, crudo); ultimo = t; reloj += dt;
   lento += ((crudo > .034 ? 1 : crudo < .02 ? -.4 : 0) - lento) * .02; if (lento > .6 && calidad > .5) { calidad -= .15; lento = 0; mide(); } // móvil justo: menos resolución
+  if (crudo < 1) penas = Math.max(0, penas + (crudo > .09 ? crudo : -crudo)); if (penas > 6 && !window.CASINO_TERCO) { listo = false; API.alFallar(true); return; } // seis segundos a trompicones: mejor sin 3D
   silla(); const v = anda(dt); yo.paso += v * dt * 9; if (v > .4 && Math.sin(yo.paso) < 0 !== !!yo.pisa) { yo.pisa = !yo.pisa; API.alPisar(); }
   if (yo.silla) { const k = suave(4.5, dt); yo.x += (yo.sx - yo.x) * k; yo.z += (yo.sz - yo.z) * k; }
   const k = suave(yo.silla ? 6 : 30, dt); yo.y += ((yo.silla && !MESAS[yo.silla].pie ? SENTADO : OJOS) - yo.y) * suave(4.5, dt); yo.cg += (yo.g - yo.cg) * k; yo.cp += (yo.p - yo.cp) * k;
