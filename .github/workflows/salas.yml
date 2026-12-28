@@ -1,0 +1,17 @@
+name: Prueba de salas
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  salas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright aedes ws && npx playwright install --with-deps chromium
+      - name: Servidores locales y averías
+        run: LOCAL=1 node test/salas.mjs
+      - name: Servidores públicos reales
+        run: node test/salas.mjs

@@ -1,0 +1,16 @@
+/* Coche de los años 30 en SVG, 260x100, mirando a la derecha. car(true) es el de la policía. */
+window.carSVG = cop => {
+  const w = x => `<g transform="translate(${x} 78)"><circle r="17" fill="#0a090a"/><circle r="12.500" fill="none" stroke="#efe6d2" stroke-width="3.500"/><g class="whl"><circle r="9" fill="url(#cz)"/><path d="M0-9V9M-9 0H9M-6.400-6.400L6.400 6.400M6.400-6.400L-6.400 6.400" stroke="#3a2a14" stroke-width="1"/></g><circle r="3.200" fill="#f0d08a"/></g>`;
+  const hat = x => `<path d="M${x - 9} 27h18l-3-1.500-1.500-6c-3-1.500-6-1.500-9 0l-1.500 6zM${x - 5} 28c0 6 10 6 10 0zM${x - 9} 38c1-6 17-6 18 0z" fill="#050405"/>`;
+  return `<defs><linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6a5a4a"/><stop offset=".18" stop-color="#2b2422"/><stop offset=".45" stop-color="#0c0a0b"/><stop offset=".62" stop-color="#3a2f2a"/><stop offset=".75" stop-color="#0e0b0c"/><stop offset="1" stop-color="#050405"/></linearGradient><linearGradient id="cz" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3cf"/><stop offset=".45" stop-color="#c99a4a"/><stop offset=".55" stop-color="#5a3c14"/><stop offset="1" stop-color="#e8c47a"/></linearGradient><linearGradient id="cw" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffdf9a"/><stop offset="1" stop-color="#a8642a"/></linearGradient><linearGradient id="hl"><stop stop-color="#fff0b8" stop-opacity=".85"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></linearGradient></defs>
+<ellipse cx="132" cy="95" rx="118" ry="5" fill="#000" opacity=".6"/><path d="M219 49L330 28V92L219 55z" fill="url(#hl)"/>
+${cop ? '<rect x="96" y="3" width="13" height="8" rx="3" fill="#ff2b2b"/><rect x="109" y="3" width="9" height="8" rx="3" fill="#3f7bff"/>' : ''}
+<path d="M30 74C25 48 32 40 44 36 48 20 58 11 78 10H120C135 11 141 22 145 37L206 40C212 41 215 46 215 52V74z" fill="url(#cb)"/>
+${cop ? '<path d="M50 43h88v30H50z" fill="#e9e0cc"/><path d="M92 50l2.200 4.500 5 .7-3.600 3.500.9 5-4.500-2.400-4.500 2.400.9-5-3.600-3.500 5-.7z" fill="#b98a35"/>' : ''}
+<path d="M55 36C57 24 64 18 76 17H88V36zM93 17H117C127 18 131 26 134 36H93z" fill="url(#cw)"/>${hat(74)}${hat(110)}
+<path d="M46 34C50 20 60 13 78 12H120C132 13 138 22 142 35" fill="none" stroke="#f3d08a" stroke-width="1" opacity=".8"/><path d="M33 41H209" stroke="url(#cz)" stroke-width="1.800"/><path d="M90.500 17V74M138 40V74M150 45V68M158 45V68M166 45V60M174 45V56" stroke="#000" stroke-width="1.200" opacity=".75"/><path d="M80 48h7M126 48h7" stroke="#f0d08a" stroke-width="2" stroke-linecap="round"/>
+<path d="M210 38h6c3 6 3 30 1 36h-7z" fill="url(#cz)"/><path d="M212 34l5 4h-8z" fill="#f0d08a"/>
+<path d="M27 80C28 55 46 46 64 47 83 48 93 62 101 78H172C174 56 186 47 203 47 223 48 234 61 237 78L229 81C225 65 216 58 205 58 192 58 187 68 184 84H98C91 66 81 58 65 58 49 58 41 67 38 82z" fill="url(#cb)"/><path d="M30 74C34 56 48 49 64 49 81 50 90 62 99 77M175 72C178 56 188 49 203 49 220 50 231 61 234 74" fill="none" stroke="#f3d08a" stroke-width="1" opacity=".75"/>
+<path d="M98 80h88v4H98z" fill="url(#cz)"/><path d="M236 74h5v14h-5zM19 74h5v14h-5z" fill="url(#cz)"/><circle cx="218" cy="52" r="6.500" fill="url(#cz)"/><circle cx="220" cy="52" r="4.500" fill="#fff8dc"/><rect x="24" y="58" width="5" height="5" rx="1.500" fill="#ff3b2b"/>
+${w(66)}${w(206)}`;
+};

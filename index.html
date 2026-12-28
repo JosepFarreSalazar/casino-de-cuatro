@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Casino de cuatro</title>
+<meta name="description" content="Casino multijugador para cuatro amigos, cada uno con su móvil: ruleta, blackjack, póker y La fuga. Fichas ficticias, sin dinero real.">
+<meta property="og:title" content="Casino de cuatro">
+<meta property="og:description" content="Siéntate a la mesa. Ruleta, blackjack, póker y La fuga, sin dinero real.">
+<meta name="theme-color" content="#0a0506">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,600..800&family=Archivo:wdth,wght@80..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1 id="ttl">Casino de cuatro</h1>
+    <button class="ib" data-a="rules" aria-label="Cómo se juega"><svg viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18v.6"/></svg></button>
+    <button class="ib" data-a="snd" id="snd" aria-label="Sonido" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.500-3.500H4z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 10l4 4M20 10l-4 4"/></svg></button>
+    <button class="ib" data-a="ask" id="rst" aria-label="Reiniciar la mesa" hidden><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.200-5.100M19 3.500V8h-4.500"/></svg></button>
+    <button class="ib" data-a="quit" id="quit" aria-label="Salir de la mesa" hidden><svg viewBox="0 0 24 24"><path d="M13 5H6v14h7M11 12h9M17 9l3 3-3 3"/></svg></button>
+  </header>
+  <div id="note" hidden></div>
+  <div id="seats"></div>
+  <div id="tm"><i></i></div>
+  <main id="stage" aria-live="off"></main>
+  <footer id="dock"></footer>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<dialog id="dlg" aria-label="Aviso"><div id="dlgb"></div></dialog>
+<script src="lib/mqtt.min.js"></script>
+<script src="net.js"></script>
+<script src="engine.js"></script>
+<script src="car.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
