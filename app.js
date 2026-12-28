@@ -44,7 +44,7 @@ const TXT = { ru: 'Un pleno paga 35 a 1', bj: 'La familia contra la banca', cr: 
 /* ================= estado y red ================= */
 let G = C.fresh(), off = 0, solo = false, conn = 'wait', host = false, me = null;
 let room = null, acts = [], lastId = 0, soloG = null;
-const U = { chip: 50, rb: [], prev: [], bet: 0, au: 0, raise: 0, rk: '', name: ls.get('name') || '', av: +(ls.get('av') ?? Math.floor(Math.random() * 6)), liga: Red.lee('liga', []), code: '', snd: ls.get('snd') !== '0' };
+const U = { anduvo: ls.get('anduvo') === '1', chip: 50, rb: [], prev: [], bet: 0, au: 0, raise: 0, rk: '', name: ls.get('name') || '', av: +(ls.get('av') ?? Math.floor(Math.random() * 6)), liga: Red.lee('liga', []), code: '', snd: ls.get('snd') !== '0' };
 const born = Date.now(); let ready0 = 0, lastLoop = Date.now(), hb = 0, bubbles = {}, dirty = true, savedAt = 0, saving = false;
 const hostNow = () => Date.now() + (host || solo ? 0 : off);
 const mySeat = () => G.P.findIndex(p => p.id === me);
@@ -127,7 +127,8 @@ function loop() {
   if (now - awT > 1000) { awT = now; const s = G.P.map((_, i) => +away(i)).join(); if (s !== awS) { awS = s; dirty = true; } }
   if (dirty) { dirty = false; render(); }
   const t = $('tm'), T = G.dl - G.t0, L = G.dl - hostNow();
-  const show = G.dl && T > 6500 && G.ph !== 'lobby'; t.firstElementChild.style.width = show ? Math.max(0, Math.min(100, L / T * 100)) + '%' : 0; t.classList.toggle('low', !!show && L < 6000); t.classList.toggle('on', !!show);
+  const q = $('cta'); if (q) q.textContent = Math.max(1, Math.ceil(L / 1000));
+  const show = G.dl && T > 6500; t.firstElementChild.style.width = show ? Math.max(0, Math.min(100, L / T * 100)) + '%' : 0; t.classList.toggle('low', !!show && L < 6000); t.classList.toggle('on', !!show);
 }
 let awT = 0, awS = '';
 
@@ -149,6 +150,7 @@ async function net() {
   try { room = await Red.sala(code); } catch { conn = 'off'; dirty = true; return; }
   room.onConnection(on => { if (on && conn !== 'on') { conn = 'on'; U.on = true; ready0 = 0; } else if (!on && conn === 'on') setTimeout(() => { if (!room.connected() && conn === 'on') { conn = 'wait'; dirty = true; } }, 2500); dirty = true; });
   room.onPeers(() => { if (!solo && conn === 'on') { readPeers(); awT = 0; } });
+  room.onMove((id, m) => { if (window.Mundo && !solo) Mundo.remoto(id, m); });
   setP({ id: netId, on: document.hidden ? 0 : 1, v: [G.ep, G.rev] });
 }
 const code = Red.limpia(location.hash.slice(1)).length === Red.LARGO ? Red.limpia(location.hash.slice(1)) : '';
@@ -166,6 +168,42 @@ document.addEventListener('visibilitychange', () => {
 });
 function goSolo() { solo = true; soloG = G; if (host) { host = false; } setP({ on: 0, g: null }); me = 'yo'; G = C.fresh(); off = 0; dirty = true; }
 function goRoom() { location.reload(); }
+
+/* ================= el salón en 3D ================= */
+const IR = { ru: 'a la ruleta', bj: 'al blackjack', cr: 'a La fuga', pk: 'al póker' };
+const andando = () => mySeat() >= 0 && (G.ph === 'lobby' || G.ph === 'pick') && (solo || U.on);
+let salon = ls.get('plano') === '1' ? 'plano' : '', cerca = null; // '' sin abrir, 'abre', 'listo' o 'plano' (sin 3D)
+function abreSalon() {
+  salon = 'abre'; const t0 = Date.now(), va = () => {
+    const M = window.Mundo; if (!M) { if (Date.now() - t0 > 20000) { salon = 'plano'; dirty = true; } else setTimeout(va, 100); return; }
+    try {
+      M.alMover = m => { if (room && !solo && conn === 'on' && andando()) room.move(m); };
+      M.alSentar = k => { if (C.open(G).includes(k)) send({ t: 'sit', v: k }); }; M.alLevantar = () => send({ t: 'up' }); M.alTocar = k => ACT.ir(k);
+      M.alAcercarse = k => { cerca = k; dirty = true; }; M.alPisar = () => { beep(82, .07, 'sine', .07); if (!U.anduvo) { U.anduvo = true; ls.set('anduvo', 1); dirty = true; } }; M.alFallar = () => { salon = 'plano'; dirty = true; };
+      M.monta($('mundo')); salon = 'listo';
+    } catch (e) { console.warn('Sin 3D:', e.message); salon = 'plano'; }
+    dirty = true;
+  }; setTimeout(va, 60);
+}
+const cita = () => (G.gk || '').slice(0, 2); // mesa que está a punto de empezar
+function alSalon(i, si) {
+  const M = window.Mundo; if (salon !== 'listo') return; M.ver(si); if (!si) return;
+  M.datos({ yo: me, cita: cita(), abiertas: C.open(G), P: G.P.map((p, k) => ({ id: p.id, n: p.n, a: p.a, b: p.b, t: p.t || '', aus: away(k), col: COL[k], pie: G.ph === 'pick' ? fmt(p.ch) : '', bub: bubbles[p.id] && bubbles[p.id].at ? bubbles[p.id].t : '' })) });
+}
+const lista = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : L[0] || '';
+const largo = () => `<div class="seg" role="group" aria-label="Duración">${[[4, 'Corta, 4 juegos'], [6, 'Media, 6'], [8, 'Larga, 8']].map(([v, t]) => `<button data-a="len" data-v="${v}" aria-pressed="${G.len === v}">${t}</button>`).join('')}</div>`;
+function paseo(i, my) {
+  const ab = C.open(G), lob = G.ph === 'lobby', pl = salon === 'plano';
+  const st = salon === 'listo' ? '' : pl ? `<div class="pick">${Object.keys(C.GAMES).map(g => { const ok = ab.includes(g), q = G.P.filter(p => p.t === g), h = `${g === 'ru' ? wheel(null) : ''}<b>${C.GAMES[g].n}</b><span>${!ok ? 'Se acaba de jugar' : q.length ? lista(q.map(p => p.id === me ? 'Tú' : esc(p.n))) : TXT[g]}</span>`; return ok ? `<button class="pk1 ${my.t === g ? 'mia' : ''}" style="${cover(g)}" data-a="ir" data-v="${g}">${h}</button>` : `<div class="pk1 used" style="${cover(g)}">${h}</div>`; }).join('')}</div>` : '<p class="abre">Abriendo las puertas…</p>';
+  if (my.t) {
+    const H = G.P.filter((p, k) => !p.b && !away(k)), f = H.filter(p => p.t !== my.t).map(p => esc(p.n)), c = '<b id="cta"></b>';
+    const m = G.P.length < 2 ? 'Falta alguien con quien jugar.' : !f.length ? `Estáis todos. Empieza en ${c}` : cita() === my.t ? `Falta ${lista(f)}. Empieza en ${c}` : `Esperando a ${lista(f)} ${IR[my.t].replace(/^a/, 'en').replace('enl', 'en el')}.`;
+    return [st, `<p class="msg">${m}</p>${lob ? largo() : ''}<div class="row" style="margin-top:9px">${lob && G.P.length < 4 ? btn('bot', 'Añadir bot', 'alt') : ''}${btn('up', 'Levantarme', 'alt')}</div>${phr()}`];
+  }
+  const nav = `<div class="nav" role="group" aria-label="Ir a una mesa">${Object.keys(C.GAMES).map(g => { const n = G.P.filter(p => p.t === g).length; return `<button data-a="ir" data-v="${g}" ${ab.includes(g) ? '' : 'disabled'}>${C.GAMES[g].n}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</div>`;
+  const a = !pl && cerca && ab.includes(cerca) ? btn('sienta', 'Sentarme ' + IR[cerca], '', `style="width:100%" data-v="${cerca}"`) : '';
+  return [st, `${a || (lob && G.P.length < 4 && !solo ? `<div class="row">${btn('invita', 'Invitar')}${btn('bot', 'Añadir bot', 'alt')}</div>` : `<p class="msg">${U.anduvo || pl ? 'Se juega donde os juntéis todos.' : 'Pulgar izquierdo para andar, derecho para mirar.'}</p>`)}${pl ? '' : nav}`];
+}
 
 /* ================= efectos ================= */
 const FX = { p: [], on: false };
@@ -208,7 +246,7 @@ function sounds() {
   if (k === sk) return; const first = !sk; sk = k; if (first) return;
   if (G.ph === 'end') { sfx.win(); burst('rain', 90); setTimeout(() => burst('coin', 40, .5, .45, 1.2), 500); return; }
   if (!s || G.ph !== 'play') return;
-  if (G.sub === 1 && blkS !== G.mid + G.blk) { blkS = G.mid + G.blk; sfx.intro(); flash('splash', `${G.game === 'ru' ? wheel(null) : ''}<h2>${C.GAMES[G.game].n}</h2><p>Prueba ${G.blk} de ${G.len}</p>`, calm.matches ? 1000 : 1900, cover(G.game)); }
+  if (G.sub === 1 && blkS !== G.mid + G.blk) { blkS = G.mid + G.blk; sfx.intro(); flash('splash', `${G.game === 'ru' ? wheel(null) : ''}<h2>${C.GAMES[G.game].n}</h2><p>Juego ${G.blk} de ${G.len}</p>`, calm.matches ? 1000 : 1900, cover(G.game)); }
   if (s.k === 'spin') for (let t = 0, d = .07; t < 5; t += d, d *= 1.075) beep(1500, .02, 'square', .035, t);
   if (s.k === 'res') {
     if (G.game === 'cr' && !s.all && Object.keys(s.b).length) { sfx.boom(); burst('spark', 36, .5, .7, 1.1); }
@@ -232,14 +270,15 @@ function render() {
   const i = mySeat(), my = G.P[i], s = G.s, inG = G.ph !== 'lobby' && (solo || (U.on && conn !== 'off'));
   liga(); sounds(); if (my && inG) despierto();
   if (U.rk !== rk()) { U.rk = rk(); if (U.rb.length) U.prev = U.rb; U.rb = s && G.game === 'ru' && s.b[i] ? copy(s.b[i]) : []; U.bet = my ? Math.min(my.ch, U.lb || 50) : 0; U.tn = 0; for (const k in seen) delete seen[k]; }
-  const g = C.GAMES[G.game];
-  $('ttl').textContent = G.ph === 'play' && g ? `${g.n} ${G.sub}/${g.r}` : inG && G.ph !== 'end' ? `Prueba ${G.blk} de ${G.len}` : 'Casino de cuatro';
+  const g = C.GAMES[G.game], pasea = andando(), viva = pasea && salon === 'listo'; if (pasea && !salon) abreSalon(); alSalon(i, viva); document.body.classList.toggle('paseo', viva); document.body.dataset.f = G.ph;
+  if (ac && window.Musica) Musica.toca(ac, !U.snd || (!my && !solo) ? 0 : pasea ? .2 : .07);
+  $('ttl').textContent = G.ph === 'play' && g ? `${g.n} ${G.sub}/${g.r}` : inG && G.ph !== 'end' ? `Juego ${G.blk} de ${G.len}` : pasea && !solo ? 'Sala ' + code : 'Casino de cuatro';
   $('quit').hidden = !my && !solo && conn !== 'on'; const gone = G.P.every((p, k) => p.b || away(k)); $('rst').hidden = !(solo || conn === 'on') || !G.P.length || (!my && !gone) || (!inG && !G.P.some((p, k) => p.b || away(k))); $('snd').setAttribute('aria-pressed', U.snd);
   const N = $('note'); N.hidden = !(solo || (conn === 'wait' && room && inG));
   set(N, solo ? `Modo práctica. <button data-a="room">Volver al inicio</button>` : 'Reconectando con la sala…');
-  set($('seats'), inG && G.ph !== 'end' ? seats(i) : '');
-  const [st, dk] = !inG ? lobby(i, my) : ({ pick, between, end, play })[G.ph](i, my);
-  document.body.dataset.g = !inG ? 'lobby' : G.ph === 'end' ? 'fin' : G.ph === 'play' ? G.game : ''; $('ttl').style.opacity = inG ? 1 : 0;
+  set($('seats'), (inG || pasea) && G.ph !== 'end' ? seats(i) : '');
+  const [st, dk] = pasea ? paseo(i, my) : !inG ? lobby(i, my) : ({ pick: mirando, between, end, play })[G.ph](i, my);
+  document.body.dataset.g = pasea ? 'salon' : !inG ? 'lobby' : G.ph === 'end' ? 'fin' : G.ph === 'play' ? G.game : ''; $('ttl').style.opacity = inG || pasea ? 1 : 0;
   const S = $('stage'), D = $('dock'), top = S.scrollTop;
   if (set(S, st)) S.scrollTop = top;
   if (set(D, dk)) {
@@ -256,7 +295,7 @@ function seats(me_) {
   const s = G.s, ord = G.P.map((p, i) => i).sort((a, b) => C.net(G.P[b]) - C.net(G.P[a]));
   return G.P.map((p, i) => {
     let e = '', c = ''; const b = bubbles[p.id];
-    if (G.ph === 'pick' && G.pk === i) { c = 'turn'; e = 'Elige'; }
+    if (G.ph === 'pick' || G.ph === 'lobby') { e = p.t ? C.GAMES[p.t].n : p.b ? 'Bot' : 'Paseando'; if (p.t) c = 'turn'; }
     else if (G.ph === 'between') { e = G.ok[i] ? 'Listo' : ''; }
     else if (s) {
       if (s.k === 'res' && s.w[i] != null) e = `<span class="${cls(s.w[i])}">${sg(s.w[i])}</span>`;
@@ -274,19 +313,17 @@ const joinForm = t => `<input id="name" maxlength="12" placeholder="Tu apodo" ar
 function lobby(i, my) {
   const ch = k => { const p = G.P[k]; return p ? `<div class="pc in" style="${img(p.a)};box-shadow:0 0 0 2.500px ${COL[k]},0 0 0 4px #1b0c0f,0 10px 18px #000a"><b>${esc(p.n)}</b>${my && k !== i && (p.b || away(k)) ? `<button class="x" data-a="kick" data-id="${esc(p.id)}" aria-label="Quitar a ${esc(p.n)}"></button>` : ''}</div>` : '<div class="pc bk0"><b>Libre</b></div>'; };
   const f = 4 - G.P.length;
-  let st = `<div class="hero"><div class="sign"><h2>Casino</h2><p>de cuatro</p></div>${solo || !code ? '' : `<button class="cod" data-a="copia" aria-label="Copiar el enlace de la sala ${code}"><small>${U.cop > Date.now() ? 'Enlace copiado' : 'Código de sala'}</small><b>${code}</b></button>`}<p class="pill">${!G.P.length ? 'Toma asiento' : f > 1 ? `Faltan ${f}` : f ? 'Falta uno' : 'Mesa completa'}</p><div class="fan4">${[0, 1, 2, 3].map(ch).join('')}</div></div>`;
+  let st = `<div class="hero"><div class="sign"><h2>Casino</h2><p>de cuatro</p></div>${solo || !code ? '' : `<button class="cod" data-a="copia" aria-label="Copiar el enlace de la sala ${code}"><small>${U.cop > Date.now() ? 'Enlace copiado' : 'Código de sala'}</small><b>${code}</b></button>`}<p class="pill">${!G.P.length ? 'Pasa, te esperábamos' : f > 1 ? `Faltan ${f}` : f ? 'Falta uno' : 'Mesa completa'}</p><div class="fan4">${[0, 1, 2, 3].map(ch).join('')}</div></div>`;
   const T = {}; for (const d of U.liga) if (Array.isArray(d.r)) d.r.forEach((x, k) => { if (!x || x.b) return; const q = String(x.n).toLowerCase(), t = T[q] ||= { n: x.n, w: 0, g: 0, b: -1e9 }; t.g++; if (!k) t.w++; t.b = Math.max(t.b, +x.net || 0); });
   const L = Object.values(T).sort((a, b) => b.w - a.w || b.b - a.b).slice(0, 8);
   st += pal(L);
   if (!solo && conn === 'home') return home(L);
   if (!solo && conn !== 'on') return [st, conn === 'wait' ? `<p class="msg">${Date.now() - born > 9000 ? 'Sigo sin conexión. Mira si tienes internet; algunas wifis de clase o del trabajo bloquean el juego, prueba con datos móviles.' : 'Entrando en la sala ' + code + '…'}</p>${btn('salir', 'Volver al inicio', 'alt', 'style="width:100%"')}` : `<p class="msg">Este navegador no puede conectarse. Abre el enlace en Chrome o Safari.</p>${btn('salir', 'Volver al inicio', '', 'style="width:100%"')}`];
-  if (!my) return [st, G.P.length < 4 || G.P.some(p => p.b) ? joinForm('Sentarme') : '<p class="msg">Las cuatro sillas están ocupadas. Puedes mirar la partida.</p>'];
-  return [st, `${!solo && G.P.length < 4 ? btn('invita', 'Invitar a los demás', 'lt', 'style="width:100%;margin-bottom:10px"') : ''}<div class="seg" role="group" aria-label="Duración">${[[4, 'Corta, 4 pruebas'], [6, 'Media, 6'], [8, 'Larga, 8']].map(([v, t]) => `<button data-a="len" data-v="${v}" aria-pressed="${G.len === v}">${t}</button>`).join('')}</div><div class="row" style="margin-top:10px">${G.P.length < 4 ? btn('bot', 'Añadir bot', 'alt') : ''}${btn('start', 'Repartir fichas', '', G.P.length < 2 ? 'disabled' : '')}</div>`];
+  return [st, G.P.length < 4 || G.P.some(p => p.b) ? joinForm('Entrar al salón') : '<p class="msg">Ya sois cuatro en esta sala. Puedes mirar la partida.</p>'];
 }
-const sitDock = my => my ? phr() : G.P.length < 4 || G.P.some(p => p.b) ? joinForm(G.P.length < 4 ? 'Sentarme' : 'Sentarme en lugar de un bot') : '<p class="msg">Estás mirando la partida.</p>';
-function pick(i, my) {
-  const mine = i === G.pk, p = G.P[G.pk];
-  return [`<h2 class="big" style="font-size:32px">${mine ? 'Tú eliges el juego' : esc(p.n) + ' elige el juego'}</h2><p class="hint" style="text-align:center;padding:0 16px 10px">${G.blk === 1 ? 'La primera prueba se decide a suertes.' : 'Elige siempre quien va último.'}</p><div class="pick">${Object.keys(C.GAMES).map(g => { const ok = G.op.includes(g), h = `${g === 'ru' ? wheel(null) : ''}<b>${C.GAMES[g].n}</b><span>${ok ? TXT[g] : 'Se acaba de jugar'}</span>`; return mine && ok ? `<button class="pk1" style="${cover(g)}" data-a="pick" data-v="${g}">${h}</button>` : `<div class="pk1 ${ok ? '' : 'used'}" style="${cover(g)}">${h}</div>`; }).join('')}</div>`, sitDock(my)];
+const sitDock = my => my ? phr() : G.P.length < 4 || G.P.some(p => p.b) ? joinForm(G.P.length < 4 ? 'Entrar al salón' : 'Sentarme en lugar de un bot') : '<p class="msg">Estás mirando la partida.</p>';
+function mirando(i, my) { // quien aún no tiene sitio y llega entre dos juegos
+  return [`<h2 class="big">Eligiendo mesa</h2><p class="hint" style="text-align:center;padding:0 20px">Los demás pasean por el salón. ${G.P.length < 4 || G.P.some(p => p.b) ? 'Entra y únete.' : ''}</p>`, sitDock(my)];
 }
 function ranks(delta) {
   const L = G.P.map((p, i) => [p, i]).sort((a, b) => C.net(b[0]) - C.net(a[0])), M = Math.max(1, ...L.map(x => C.net(x[0])));
@@ -294,8 +331,8 @@ function ranks(delta) {
 }
 function between(i, my) {
   const L = G.P.slice().sort((a, b) => C.net(b) - C.net(a)), debt = G.P.filter(p => p.d);
-  return [`<h2 class="big" style="font-size:32px">${esc(L[0].n)} manda</h2><p class="hint" style="text-align:center">Tras ${C.GAMES[G.game].n.toLowerCase()}, prueba ${G.blk} de ${G.len}</p>${ranks(true)}${debt.length ? `<p class="hint" style="padding:4px 16px 14px">Ya descontados los préstamos: ${debt.map(p => esc(p.n) + ' debe ' + fmt(p.d)).join(', ')}.</p>` : ''}`,
-    my ? (G.ok[i] ? '<p class="msg">Esperando a los demás…</p>' : btn('ready', G.blk < G.len ? 'Siguiente prueba' : 'Ver el podio', '', 'style="width:100%"')) + phr() : sitDock(my)];
+  return [`<h2 class="big" style="font-size:32px">${esc(L[0].n)} manda</h2><p class="hint" style="text-align:center">Tras ${C.GAMES[G.game].n.replace(/^[RBP]/, x => x.toLowerCase())}, juego ${G.blk} de ${G.len}</p>${ranks(true)}${debt.length ? `<p class="hint" style="padding:4px 16px 14px">Ya descontados los préstamos: ${debt.map(p => esc(p.n) + ' debe ' + fmt(p.d)).join(', ')}.</p>` : ''}`,
+    my ? (G.ok[i] ? '<p class="msg">Esperando a los demás…</p>' : btn('ready', G.blk < G.len ? 'Volver al salón' : 'Ver el podio', '', 'style="width:100%"')) + phr() : sitDock(my)];
 }
 function end(i, my) {
   const L = G.P.map((p, k) => [p, k]).sort((a, b) => C.net(b[0]) - C.net(a[0])), O = [1, 0, 2];
@@ -386,7 +423,7 @@ function home(L) {
     `${btn('crea', 'Crear sala', '', 'style="width:100%"')}<div class="row ent"><input id="code" maxlength="8" placeholder="Código" aria-label="Código de sala" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">${btn('entra', 'Entrar', 'lt')}</div><button class="tx" style="width:100%" data-a="solo">Practicar con bots</button>`];
 }
 /* ================= acciones ================= */
-const RULES = `<h2>Cómo se juega</h2><p>Todos empezáis con ${C.START} fichas. Cada prueba es un juego distinto y lo elige quien va último. Gana quien acabe con más fichas.</p><p>Si te quedas a cero, la familia te presta ${C.LOAN}: sigues jugando, pero se descuentan al final.</p><h3>Ruleta</h3><p>Elige ficha y toca el tapete. Pleno paga 35 a 1, docena 2 a 1; rojo, negro, par, impar y mitades, 1 a 1.</p><h3>Blackjack</h3><p>Jugáis a la vez contra la banca, que se planta en 17. Blackjack paga 3 a 2. Puedes doblar y separar parejas.</p><h3>La fuga</h3><p>El premio crece mientras el coche huye. Bájate antes de que os pille la policía o lo pierdes todo. La mitad de las huidas no llega a ×2.</p><h3>Póker</h3><p>Texas Hold’em sin límite, cuatro manos. Las ciegas suben cada dos pruebas. Si se acaba tu tiempo, pasas o no vas.</p><h3>La sala</h3><p>Uno crea la sala y pasa el enlace o el código de cinco letras. Si se te cierra la página, vuelve a abrir el enlace: tu silla te espera.</p><h3>Si llega alguien tarde</h3><p>Puede sentarse en lugar de un bot y sigue con sus fichas. O pulsad la flecha circular para reiniciar la mesa y dejar sillas libres.</p><h3>Si alguien se va</h3><p>Su silla sale como ausente y la partida sigue sin esperarle. Al volver recupera su sitio y sus fichas.</p><div class="row"><button class="btn" data-a="close">Entendido</button></div>`;
+const RULES = `<h2>Cómo se juega</h2><p>Todos empezáis con ${C.START} fichas. Gana quien tenga más al final.</p><h3>El salón</h3><p>Anda con el pulgar izquierdo y mira con el derecho. En ordenador, flechas o WASD y arrastrar con el ratón. Toca una mesa, o su nombre abajo, y vas solo.</p><p>Cuando estéis todos en la misma mesa, empieza el juego. Si ya está la mayoría, espera 25 segundos a los demás. No se repite la mesa que se acaba de jugar.</p><p>Si te quedas a cero, la familia te presta ${C.LOAN}: sigues jugando, pero se descuentan al final.</p><h3>Ruleta</h3><p>Elige ficha y toca el tapete. Pleno paga 35 a 1, docena 2 a 1; rojo, negro, par, impar y mitades, 1 a 1.</p><h3>Blackjack</h3><p>Jugáis a la vez contra la banca, que se planta en 17. Blackjack paga 3 a 2. Puedes doblar y separar parejas.</p><h3>La fuga</h3><p>El premio crece mientras el coche huye. Bájate antes de que os pille la policía o lo pierdes todo. La mitad de las huidas no llega a ×2.</p><h3>Póker</h3><p>Texas Hold’em sin límite, cuatro manos. Las ciegas suben cada dos juegos. Si se acaba tu tiempo, pasas o no vas.</p><h3>La sala</h3><p>Uno crea la sala y pasa el enlace o el código de cinco letras. Si se te cierra la página, vuelve a abrir el enlace: tu sitio te espera.</p><h3>Si llega alguien tarde</h3><p>Puede sentarse en lugar de un bot y sigue con sus fichas. O pulsad la flecha circular para reiniciar la sala y dejar sitio.</p><h3>Si alguien se va</h3><p>Sale como ausente y la partida sigue sin esperarle. Al volver recupera su sitio y sus fichas.</p><div class="row"><button class="btn" data-a="close">Entendido</button></div>`;
 function dlg(h) { $('dlgb').innerHTML = h; $('dlg').showModal(); }
 const sendRb = ok => send({ t: 'rb', b: U.rb, ok: ok ? 1 : 0 });
 let rbT = 0; const lateRb = () => { clearTimeout(rbT); const k = rk(); rbT = setTimeout(() => { if (k === rk() && G.s && G.s.k === 'bet') sendRb(0); }, 350); };
@@ -394,9 +431,11 @@ const ACT = {
   rules: () => dlg(RULES), close: () => $('dlg').close(),
   snd: () => { U.snd = !U.snd; ls.set('snd', U.snd ? 1 : 0); },
   solo: goSolo, room: goRoom,
-  quit: () => dlg(solo ? `<h2>¿Dejar la práctica?</h2><p>Se pierde esta partida de prueba.</p><div class="row"><button class="btn alt" data-a="close">Seguir</button><button class="btn" data-a="room">Dejarla</button></div>` : `<h2>Sala ${code}</h2><p>${G.ph === 'lobby' ? 'Si te levantas, dejas la silla libre para otra persona.' : 'Si te levantas, un bot sigue con tus fichas.'}</p><div class="row" style="flex-wrap:wrap"><button class="btn alt" data-a="close">Seguir</button><button class="btn" data-a="leave">Levantarme</button></div><div class="row" style="margin-top:10px"><button class="btn alt" data-a="invita">Invitar</button><button class="btn alt" data-a="salir">Salir de la sala</button></div>${G.ph === 'lobby' ? '' : '<button class="tx" style="width:100%;margin-top:8px" data-a="ask">Reiniciar la mesa para todos</button>'}`),
-  ask: () => { if ($('dlg').open) $('dlg').close(); dlg(`<h2>¿Reiniciar la mesa?</h2><p>${G.ph === 'lobby' || G.ph === 'end' ? '' : 'La partida se acaba ahora, sin ganador. '}Se van los bots y los ausentes, y sus sillas quedan libres para tus amigos. El palmarés se conserva.</p><div class="row"><button class="btn alt" data-a="close">Cancelar</button><button class="btn" data-a="reset">Reiniciar</button></div>`); },
+  quit: () => dlg(solo ? `<h2>¿Dejar la práctica?</h2><p>Se pierde esta partida de prueba.</p><div class="row"><button class="btn alt" data-a="close">Seguir</button><button class="btn" data-a="room">Dejarla</button></div>` : `<h2>Sala ${code}</h2>${G.ph === 'lobby' && mySeat() >= 0 ? `<div class="quien">${G.P.map((p, k) => `<div>${av(p.a, COL[k])}<b>${esc(p.n)}</b>${p.id !== me && (p.b || away(k)) ? `<button class="tx" data-a="kick" data-id="${esc(p.id)}">Quitar</button>` : ''}</div>`).join('')}</div>${largo()}` : ''}<p style="margin-top:12px">${G.ph === 'lobby' ? 'Si dejas tu sitio, queda libre para otra persona.' : 'Si dejas tu sitio, un bot sigue con tus fichas.'}</p><div class="row"><button class="btn alt" data-a="close">Seguir</button><button class="btn lt" data-a="leave">Dejar mi sitio</button></div><div class="row" style="margin-top:10px"><button class="btn alt" data-a="invita">Invitar</button><button class="btn alt" data-a="salir">Salir de la sala</button></div>${G.ph === 'lobby' ? '' : '<button class="tx" style="width:100%;margin-top:8px" data-a="ask">Reiniciar la sala para todos</button>'}<button class="tx" style="width:100%" data-a="plano">${salon === 'plano' ? 'Pasear en 3D' : 'Jugar sin 3D, si el móvil va lento'}</button>`),
+  ask: () => { if ($('dlg').open) $('dlg').close(); dlg(`<h2>¿Reiniciar la sala?</h2><p>${G.ph === 'lobby' || G.ph === 'end' ? '' : 'La partida se acaba ahora, sin ganador. '}Se van los bots y los ausentes, y sus sitios quedan libres para tus amigos. El palmarés se conserva.</p><div class="row"><button class="btn alt" data-a="close">Cancelar</button><button class="btn" data-a="reset">Reiniciar</button></div>`); },
   reset: () => send({ t: 'reset' }),
+  ir: v => { if (!C.open(G).includes(v)) return; if (salon === 'listo') Mundo.ir(v); else send({ t: 'sit', v }); }, sienta: v => send({ t: 'sit', v }), up: () => send({ t: 'up' }),
+  plano: () => { ls.set('plano', salon === 'plano' ? 0 : 1); location.reload(); },
   crea: () => irA(Red.nuevo()),
   entra: () => { const c = Red.limpia(U.code), n = $('code'); if (c.length === Red.LARGO) return irA(c); n.focus(); n.value = ''; U.code = ''; n.placeholder = 'Son 5 letras'; },
   copia: () => { const p = navigator.clipboard ? navigator.clipboard.writeText(enlace()) : Promise.reject(); p.then(() => { U.cop = Date.now() + 2200; dirty = true; setTimeout(() => dirty = true, 2300); }, () => dlg(`<h2>Sala ${code}</h2><p style="user-select:text;-webkit-user-select:text;overflow-wrap:anywhere">${esc(enlace())}</p><div class="row"><button class="btn" data-a="close">Cerrar</button></div>`)); },
@@ -404,9 +443,9 @@ const ACT = {
   salir: () => { if (mySeat() >= 0) { U.sit = false; send({ t: 'leave' }); } setTimeout(() => { history.replaceState(null, '', location.pathname); location.reload(); }, room ? 500 : 0); },
   leave: () => { U.sit = false; send({ t: 'leave' }); }, stop: () => send({ t: 'stop' }),
   av: v => { U.av = +v; ls.set('av', v); document.querySelectorAll('.avs button').forEach((b, k) => b.setAttribute('aria-pressed', k === U.av)); },
-  join: () => { const n = C.clean(U.name); if (!n) { $('name').focus(); $('name').placeholder = 'Escribe un apodo'; return; } ls.set('name', n); U.sit = !solo; send({ t: 'join', n, a: U.av }); },
+  join: () => { const n = C.clean(U.name); if (!n) { $('name').focus(); $('name').placeholder = 'Escribe un apodo'; return; } ls.set('name', n); U.sit = !solo; send({ t: 'join', n, a: U.av }); if (solo) for (let k = 0; k < 3; k++) send({ t: 'bot' }); },
   bot: () => send({ t: 'bot' }), kick: (v, b) => send({ t: 'kick', id: b.dataset.id }), len: v => send({ t: 'len', v: +v }),
-  start: () => send({ t: 'start' }), pick: v => send({ t: 'pick', g: v }), ready: () => send({ t: 'ready' }),
+  ready: () => send({ t: 'ready' }),
   em: v => { const e = { p: +v, i: Date.now() }; bubbles[me] = { i: e.i, t: PHR[v], at: Date.now() }; if (!solo) setP({ em: e }); },
   chip: v => { v = +v; const my = G.P[mySeat()]; if (G.game === 'ru') U.chip = v; else U.bet = Math.min(my.ch, U.bet + v); },
   allin: () => { U.bet = G.P[mySeat()].ch; }, bclr: () => { U.bet = 0; },
@@ -424,7 +463,7 @@ const ACT = {
 document.addEventListener('click', e => {
   try { if (!ac && U.snd) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac && ac.state === 'suspended') ac.resume(); } catch {}
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
-  const a = b.dataset.a; if (['leave', 'stop', 'room', 'reset', 'salir', 'invita'].includes(a) && $('dlg').open) $('dlg').close();
+  const a = b.dataset.a; if (['leave', 'stop', 'room', 'reset', 'salir', 'invita', 'kick', 'len'].includes(a) && $('dlg').open) $('dlg').close();
   ACT[a](b.dataset.v, b); if (a !== 'co') sfx.chip(); dirty = true; render();
 });
 document.addEventListener('input', e => { if (e.target.id === 'name') U.name = e.target.value; if (e.target.id === 'code') U.code = e.target.value; if (e.target.id === 'raise') { U.raise = +e.target.value; e.target.nextElementSibling.textContent = fmt(U.raise); } });

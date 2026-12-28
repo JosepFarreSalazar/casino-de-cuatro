@@ -21,15 +21,19 @@ async function sala(code) {
   const { tema, key } = await claves(code), te = new TextEncoder(), td = new TextDecoder();
   const yo = rnd(8), mio = { peer: yo, by: null, isMe: true, sameTab: true, kind: 'viewer', presence: {}, updatedAt: Date.now() };
   const otros = new Map(), alCambiar = [], alConectar = [], cli = [];
-  let seq = 0, timer = 0, on = false, ultimo = 0;
+  const alMover = [];
+  let seq = 0, pasos = 0, timer = 0, on = false, ultimo = 0;
   const avisa = () => { for (const f of alCambiar) f(); };
   const hayRed = () => cli.some(c => c.m && c.m.connected && c.sub);
   const estado = () => { const v = hayRed(); if (v !== on) { on = v; for (const f of alConectar) f(on); } };
 
-  async function envia(extra) {
-    const s = ++seq, iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify({ p: yo, s, d: mio.presence, ...extra }))));
-    const buf = new Uint8Array(12 + ct.length); buf.set(iv); buf.set(ct, 12); ultimo = Date.now();
+  // paso corto: solo la posición en el salón, sin reenviar la presencia entera
+  async function mueve(m) { const q = ++pasos; await manda({ p: yo, q, m }); }
+  async function envia(extra) { const s = ++seq; ultimo = Date.now(); await manda({ p: yo, s, d: mio.presence, ...extra }); }
+  async function manda(o) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(o))));
+    const buf = new Uint8Array(12 + ct.length); buf.set(iv); buf.set(ct, 12);
     for (const c of cli) if (c.m && c.m.connected && c.sub) c.m.publish(tema, buf, { qos: 0 });
   }
   const pronto = () => { if (!timer) timer = setTimeout(() => { timer = 0; envia().catch(() => {}); }, Math.max(20, 120 - (Date.now() - ultimo))); };
@@ -37,10 +41,12 @@ async function sala(code) {
   async function llega(c, buf) {
     c.rx = Date.now(); if (buf.length < 30 || buf.length > 12000) return;
     let o; try { o = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12)))); } catch { return; } // no es de esta sala
-    if (!o || typeof o.p !== 'string' || o.p === yo || !Number.isFinite(o.s) || !o.d || typeof o.d !== 'object') return;
+    if (!o || typeof o.p !== 'string' || o.p === yo) return;
+    if (Array.isArray(o.m)) { const x = otros.get(o.p); if (!x || !(o.q > (x.q || 0)) || !o.m.every(Number.isFinite)) return; x.q = o.q; x.updatedAt = Date.now(); for (const f of alMover) f(x.presence.id, o.m); return; }
+    if (!Number.isFinite(o.s) || !o.d || typeof o.d !== 'object') return;
     const q = otros.get(o.p); if (q && o.s <= q.s) return; // repetido por otro servidor, o viejo
     if (!q && otros.size > 40) return;
-    otros.set(o.p, { s: o.s, peer: o.p, by: null, isMe: false, sameTab: false, kind: 'viewer', presence: o.d, updatedAt: Date.now() });
+    otros.set(o.p, { s: o.s, q: q ? q.q : 0, peer: o.p, by: null, isMe: false, sameTab: false, kind: 'viewer', presence: o.d, updatedAt: Date.now() });
     if (o.hi && seq) pronto(); // alguien acaba de llegar: le cuento cómo estoy
     avisa();
   }
@@ -66,7 +72,7 @@ async function sala(code) {
   addEventListener('pagehide', () => { mio.presence = { ...mio.presence, on: 0, g: null }; envia().catch(() => {}); });
 
   return {
-    connected: () => on,
+    connected: () => on, move: m => { mueve(m).catch(() => {}); }, onMove: f => alMover.push(f),
     peers: () => [mio, ...otros.values()],
     onPeers: f => { alCambiar.push(f); setTimeout(f, 0); }, onConnection: f => { alConectar.push(f); setTimeout(() => f(on), 0); },
     presence: async patch => { const p = { ...mio.presence }; for (const k in patch) if (patch[k] === null) delete p[k]; else p[k] = patch[k]; mio.presence = p; mio.updatedAt = Date.now(); pronto(); },

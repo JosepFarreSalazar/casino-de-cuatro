@@ -1,0 +1,46 @@
+# Casino de cuatro
+
+Casino multijugador perquè 4 amics juguin entre ells, cadascú des del seu mòbil, entrant amb un **codi de sala** i sense comptes. Fitxes fictícies. Textos del joc en castellà.
+
+Es passeja en primera persona per un club dels anys 30 i es veu els altres. Quan tothom es troba a la mateixa taula, s'obre el joc.
+
+## Regles
+- 1.000 fitxes cadascú; partida de 4, 6 o 8 jocs: ruleta (3 tirades), blackjack (3 mans), La fuga (3 fugides), pòquer (4 mans).
+- Tots a la mateixa taula: comença en 5 s. Majoria: espera 25 s els altres. No es repeteix la taula acabada de jugar.
+- Qui es queda a zero rep un préstec de 300, que es descompta al final.
+
+## Arquitectura
+HTML, CSS i JS estàtics, sense compilació ni servidor propi.
+
+| Fitxer | Què fa |
+|---|---|
+| `engine.js` | Regles pures, bots, torns i reunió a les taules |
+| `net.js` | Sales: MQTT sobre WebSocket a 3 servidors públics alhora, xifrat AES-GCM amb clau PBKDF2 del codi; `move` envia posicions |
+| `app.js` | Estat, àrbitre, pantalles, efectes i so |
+| `mundo.js` | 3D: comandaments, càmera, moviment i personatges |
+| `salon.js` | 3D: textures, decorat, taules i models (tot fet amb codi) |
+| `musica.js` | Jazz de fons amb Web Audio |
+| `test/motor.mjs` | Regles, sense xarxa |
+| `test/salas.mjs` | 4 mòbils simulats (Playwright). `LOCAL=1`: servidors locals i avaries |
+
+- Un mòbil fa d'**àrbitre** i difon l'estat; si marxa, el relleva qui té la partida més recent (`[ep, rev]`).
+- Les cartes de tots arriben a cada mòbil: limitació acceptada.
+- A La fuga, la distància del cotxe de policia és decorat i no ha de donar pistes.
+- Si no hi ha 3D (o es tria "Jugar sin 3D"), les taules es trien en una graella i tot funciona igual.
+
+## Decisions
+- MQTT i no WebRTC (entre mòbils amb dades sol caldre un TURN).
+- Estètica de club privat vell, no Las Vegas: verd ampolla, caoba, granat, paper d'os i llautó mat. Libre Caslon Display i Alegreya Sans. Sense degradats daurats ni brillantors.
+- El repo és **públic** (Pages gratis): `xats/` i `HANDOFF.md` no es pugen mai, i la branca local `migracio-local` tampoc.
+
+## Preferències de l'usuari
+- Mòbil en vertical; toc mafiós, elegant i old money; qualitat visual alta.
+- Vol que Claude ho faci tot i li demani el mínim.
+- Imatges amb el model ràpid (/flux); el pro només si el demana.
+
+## Estat (2026-12-28)
+- Saló 3D i disseny nou acabats. Proves amb 4 mòbils simulats: bé amb servidors locals (amb avaries) i amb els públics.
+- `test.mosquitto.org` no respon des del PC; la partida va amb emqx i hivemq.
+
+## Pendents
+1. Provar amb 4 telèfons reals, inclòs un iPhone i amb dades mòbils: fluïdesa del 3D, comandaments i volum de la música.

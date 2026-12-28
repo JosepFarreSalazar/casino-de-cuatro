@@ -30,14 +30,27 @@
   const pay = (G, i, w) => { const p = G.P[i]; if (w > p.mx) p.mx = w; };
 
   /* ---------- partida ---------- */
-  function startPick(G, now) {
-    G.blk++; G.ph = 'pick'; G.s = null;
-    let k = 0;
-    if (G.blk === 1) k = rnd(G.P.length);
-    else G.P.forEach((p, i) => { if (net(p) < net(G.P[k])) k = i; });
-    G.pk = k;
+  const open = G => G.ph === 'pick' ? G.op : Object.keys(GAMES); // mesas abiertas ahora
+  const stand = G => { G.gk = ''; G.dl = 0; G.P.forEach(p => { p.t = ''; }); };
+  function startPick(G) { // todos de pie: la siguiente prueba es la mesa donde os juntéis
+    G.blk++; G.ph = 'pick'; G.s = null; stand(G);
     G.op = Object.keys(GAMES).filter(g => g !== G.last);
-    phase(G, now, 20000);
+  }
+  /* Paseando por el salón. Todos en la misma mesa: empieza en 5 s. Mayoría: 25 s de cortesía para el resto. */
+  function gather(G, now, away) {
+    const H = G.P.filter((p, i) => !p.b && !away(i)); let g = '', all = false;
+    if (G.P.length > 1 && H.length) for (const k of open(G)) { const n = H.filter(p => p.t === k).length; if (n * 2 > H.length) { g = k; all = n === H.length; } }
+    const key = g && g + (all ? 1 : 0);
+    if (key !== (G.gk || '')) {
+      const was = (G.gk || '').slice(0, 2) === g ? G.dl : 0; G.gk = key; G.t0 = now;
+      G.dl = !g ? 0 : all ? Math.min(was || Infinity, now + 5000) : now + 25000; return true;
+    }
+    if (!g || now < G.dl) return false;
+    if (G.ph === 'lobby') {
+      G.P.forEach(p => Object.assign(p, { ch: START, d: 0, mx: 0, bs: START }));
+      G.mid = 'p' + now.toString(36) + u32().toString(36); G.blk = 1; delete G.last; delete G.bt;
+    }
+    stand(G); startBlock(G, g, now); return true;
   }
   function startBlock(G, g, now) {
     G.game = G.last = g; G.sub = 0; G.ph = 'play';
@@ -360,38 +373,31 @@
       if (me) { me.n = n; me.a = av; return true; }
       if (G.P.length < SEATS) { G.P.push({ id: pid, n, a: av, ch: START, d: 0, b: 0, mx: 0, bs: START }); return true; }
       const b = G.P.find(p => p.b); if (!b) return false;
-      Object.assign(b, { id: pid, n, a: av, b: 0 }); return true; // hereda la silla y las fichas del bot
+      Object.assign(b, { id: pid, n, a: av, b: 0, t: '' }); return true; // hereda la silla y las fichas del bot
     }
     if (a.t === 'reset') { // corta la partida y vacía las sillas de bots y ausentes; desde fuera, solo si no queda nadie de verdad
       if (!me && G.P.some((p, k) => !p.b && !away(k))) return false;
-      G.P = G.P.filter((p, k) => !p.b && (p.id === pid || !away(k))); G.ph = 'lobby'; G.s = null; G.dl = 0; return true;
+      G.P = G.P.filter((p, k) => !p.b && (p.id === pid || !away(k))); G.ph = 'lobby'; G.s = null; stand(G); return true;
     }
     if (!me) return false;
     switch (a.t) {
-      case 'leave': if (G.ph === 'lobby') G.P.splice(i, 1); else { const b = mkBot(G); Object.assign(me, { id: b.id, n: b.n, a: b.a, b: 1 }); } return true;
+      case 'leave': if (G.ph === 'lobby') G.P.splice(i, 1); else { const b = mkBot(G); Object.assign(me, { id: b.id, n: b.n, a: b.a, b: 1, t: '' }); } return true;
       case 'bot': if (G.ph !== 'lobby' || G.P.length >= SEATS) return false; G.P.push(mkBot(G)); return true;
       case 'kick': { const k = seat(G, a.id); if (G.ph !== 'lobby' || k < 0 || !(G.P[k].b || away(k))) return false; G.P.splice(k, 1); return true; }
       case 'len': if (G.ph !== 'lobby' || ![4, 6, 8].includes(a.v)) return false; G.len = a.v; return true;
-      case 'start':
-        if (G.ph !== 'lobby' || G.P.length < 2) return false;
-        G.P.forEach(p => Object.assign(p, { ch: START, d: 0, mx: 0, bs: START }));
-        G.mid = 'p' + now.toString(36) + u32().toString(36); G.blk = 0; delete G.last; delete G.bt; startPick(G, now); return true;
-      case 'stop': if (G.ph === 'lobby') return false; G.ph = 'lobby'; G.s = null; G.dl = 0; return true;
-      case 'pick': if (G.ph !== 'pick' || i !== G.pk || !G.op.includes(a.g)) return false; startBlock(G, a.g, now); return true;
+      case 'sit': if (!['lobby', 'pick'].includes(G.ph) || !open(G).includes(a.v) || me.t === a.v) return false; me.t = a.v; return true;
+      case 'up': if (!['lobby', 'pick'].includes(G.ph) || !me.t) return false; me.t = ''; return true;
+      case 'stop': if (G.ph === 'lobby') return false; G.ph = 'lobby'; G.s = null; stand(G); return true;
       case 'ready': if (G.ph !== 'between') return false; G.ok[i] = 1; return true;
     }
     if (G.ph !== 'play' || !G.s) return false;
     return ({ ru: ruAct, bj: bjAct, cr: crAct, pk: pkAct })[G.game](G, i, a, now);
   }
   function tick(G, now, away) {
-    if (G.ph === 'pick') {
-      const p = G.P[G.pk], d = now - G.t0;
-      if (now >= G.dl || ((p.b || away(G.pk)) && d > 2800)) { startBlock(G, G.op[rnd(G.op.length)], now); return true; }
-      return false;
-    }
+    if (G.ph === 'lobby' || G.ph === 'pick') return gather(G, now, away);
     if (G.ph === 'between') {
       if (now >= G.dl || (now > G.t0 + 1500 && G.P.every((p, i) => p.b || G.ok[i] || away(i)))) {
-        if (G.blk < G.len) startPick(G, now); else { G.ph = 'end'; G.at = now; phase(G, now, 0); }
+        if (G.blk < G.len) startPick(G); else { G.ph = 'end'; G.at = now; phase(G, now, 0); }
         return true;
       }
       return false;
@@ -399,5 +405,5 @@
     if (G.ph !== 'play') return false;
     return ({ ru: ruTick, bj: bjTick, cr: crTick, pk: pkTick })[G.game](G, now, away);
   }
-  root.Casino = { GAMES, START, LOAN, MIN, SEATS, RED, HN, fresh, apply, tick, seat, net, mult, bjVal, bjCan, best, pot, live, ruPay, clean, eval5 };
+  root.Casino = { GAMES, START, LOAN, MIN, SEATS, RED, HN, fresh, apply, tick, open, seat, net, mult, bjVal, bjCan, best, pot, live, ruPay, clean, eval5 };
 })(typeof window === 'undefined' ? globalThis : window);
