@@ -39,6 +39,8 @@ HTML, CSS i JS estàtics, sense compilació ni servidor propi.
 - Imatges amb el model ràpid (/flux); el pro només si el demana.
 
 ## Estat (2026-12-28)
+- **En línia:** https://josepfarresalazar.github.io/casino-de-cuatro/ (Pages serveix la branca `gh-pages`).
+- **Publicar canvis:** `git push origin main main:gh-pages`.
 - Saló 3D i disseny nou acabats. Proves amb 4 mòbils simulats: bé amb servidors locals (amb avaries) i amb els públics.
 - `test.mosquitto.org` no respon des del PC; la partida va amb emqx i hivemq.
 
