@@ -128,7 +128,7 @@ function loop() {
   if (dirty) { dirty = false; render(); }
   const t = $('tm'), T = G.dl - G.t0, L = G.dl - hostNow();
   const q = $('cta'); if (q) q.textContent = Math.max(1, Math.ceil(L / 1000));
-  const show = G.dl && T > 6500; t.firstElementChild.style.width = show ? Math.max(0, Math.min(100, L / T * 100)) + '%' : 0; t.classList.toggle('low', !!show && L < 6000); t.classList.toggle('on', !!show);
+  const show = G.dl && T > 6500 && G.ph !== 'ajuste'; t.firstElementChild.style.width = show ? Math.max(0, Math.min(100, L / T * 100)) + '%' : 0; t.classList.toggle('low', !!show && L < 6000); t.classList.toggle('on', !!show);
 }
 let awT = 0, awS = '';
 
@@ -187,7 +187,7 @@ function abreSalon() {
 }
 const cita = () => (G.gk || '').slice(0, 2); // mesa que está a punto de empezar
 function alSalon(i, si) {
-  const M = window.Mundo; if (salon !== 'listo') return; M.ver(si); if (!si) return;
+  const M = window.Mundo; if (salon !== 'listo') return; const v = G.ph === 'ajuste' && si ? G.v.map(k => G.P[k]).filter(Boolean).map(p => p.a) : null; M.escena(v, Math.max(0, (hostNow() - G.t0) / 1000)); M.ver(si); if (!si || v) return;
   M.datos({ yo: me, cita: cita(), abiertas: C.open(G), P: G.P.map((p, k) => ({ id: p.id, n: p.n, a: p.a, b: p.b, t: p.t || '', aus: away(k), col: COL[k], pie: G.ph === 'pick' ? fmt(p.ch) : '', bub: bubbles[p.id] && bubbles[p.id].at ? bubbles[p.id].t : '' })) });
 }
 const lista = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : L[0] || '';
@@ -244,6 +244,7 @@ let sk = '';
 function sounds() {
   const s = G.s, i = mySeat(), k = [G.mid, G.ph, G.blk, G.sub, s && s.k, s && G.game === 'pk' && s.t === i && s.tn].join('|');
   if (k === sk) return; const first = !sk; sk = k; if (first) return;
+  if (G.ph === 'ajuste') { ajusteSon(); return; }
   if (G.ph === 'end') { sfx.win(); burst('rain', 90); setTimeout(() => burst('coin', 40, .5, .45, 1.2), 500); return; }
   if (!s || G.ph !== 'play') return;
   if (G.sub === 1 && blkS !== G.mid + G.blk) { blkS = G.mid + G.blk; sfx.intro(); flash('splash', `${G.game === 'ru' ? wheel(null) : ''}<h2>${C.GAMES[G.game].n}</h2><p>Juego ${G.blk} de ${G.len}</p>`, calm.matches ? 1000 : 1900, cover(G.game)); }
@@ -262,7 +263,7 @@ let blkS = '';
 function set(el, h) { if (el._h === h) return false; el._h = h; el.innerHTML = h; return true; }
 const btn = (a, t, c = '', x = '') => `<button class="btn ${c}" data-a="${a}" ${x}>${t}</button>`;
 const phr = () => `<div class="phr">${PHR.map((p, i) => `<button data-a="em" data-v="${i}">${p}</button>`).join('')}</div>`;
-const rk = () => [G.mid, G.blk, G.sub].join('.');
+const rk = () => [G.mid, G.blk, G.sub, G.ph === 'ajuste'].join('.');
 const chips = (sel) => [10, 50, 100, 500].map(v => `<button class="chip v${v}" data-a="chip" data-v="${v}" ${sel ? `aria-pressed="${U.chip === v}"` : `aria-label="Añadir ${v}"`}>${v}</button>`).join('');
 const total = () => U.rb.reduce((a, e) => a + e[1], 0);
 
@@ -270,15 +271,15 @@ function render() {
   const i = mySeat(), my = G.P[i], s = G.s, inG = G.ph !== 'lobby' && (solo || (U.on && conn !== 'off'));
   liga(); sounds(); if (my && inG) despierto();
   if (U.rk !== rk()) { U.rk = rk(); if (U.rb.length) U.prev = U.rb; U.rb = s && G.game === 'ru' && s.b[i] ? copy(s.b[i]) : []; U.bet = my ? Math.min(my.ch, U.lb || 50) : 0; U.tn = 0; for (const k in seen) delete seen[k]; }
-  const g = C.GAMES[G.game], pasea = andando(), viva = pasea && salon === 'listo'; if (pasea && !salon) abreSalon(); alSalon(i, viva); document.body.classList.toggle('paseo', viva); document.body.dataset.f = G.ph;
-  if (ac && window.Musica) Musica.toca(ac, !U.snd || (!my && !solo) ? 0 : pasea ? .2 : .07);
+  const g = C.GAMES[G.game], pasea = andando(), aj = inG && G.ph === 'ajuste', viva = (pasea || aj) && salon === 'listo'; if ((pasea || aj) && !salon) abreSalon(); alSalon(i, viva); document.body.classList.toggle('paseo', viva); document.body.dataset.f = G.ph;
+  if (ac && window.Musica) Musica.toca(ac, !U.snd || (!my && !solo) || aj ? 0 : pasea ? .2 : .07);
   $('ttl').textContent = G.ph === 'play' && g ? `${g.n} ${G.sub}/${g.r}` : inG && G.ph !== 'end' ? `Juego ${G.blk} de ${G.len}` : pasea && !solo ? 'Sala ' + code : 'Casino de cuatro';
   $('quit').hidden = !my && !solo && conn !== 'on'; const gone = G.P.every((p, k) => p.b || away(k)); $('rst').hidden = !(solo || conn === 'on') || !G.P.length || (!my && !gone) || (!inG && !G.P.some((p, k) => p.b || away(k))); $('snd').setAttribute('aria-pressed', U.snd);
   const N = $('note'); N.hidden = !(solo || (conn === 'wait' && room && inG));
   set(N, solo ? `Modo práctica. <button data-a="room">Volver al inicio</button>` : 'Reconectando con la sala…');
-  set($('seats'), (inG || pasea) && G.ph !== 'end' ? seats(i) : '');
-  const [st, dk] = pasea ? paseo(i, my) : !inG ? lobby(i, my) : ({ pick: mirando, between, end, play })[G.ph](i, my);
-  document.body.dataset.g = pasea ? 'salon' : !inG ? 'lobby' : G.ph === 'end' ? 'fin' : G.ph === 'play' ? G.game : ''; $('ttl').style.opacity = inG || pasea ? 1 : 0;
+  set($('seats'), (inG || pasea) && G.ph !== 'end' && !aj ? seats(i) : '');
+  const [st, dk] = pasea ? paseo(i, my) : !inG ? lobby(i, my) : ({ pick: mirando, ajuste, between, end, play })[G.ph](i, my);
+  document.body.dataset.g = pasea ? 'salon' : !inG ? 'lobby' : G.ph === 'end' ? 'fin' : aj ? 'ajuste' : G.ph === 'play' ? G.game : ''; $('ttl').style.opacity = inG || pasea ? 1 : 0;
   const S = $('stage'), D = $('dock'), top = S.scrollTop;
   if (set(S, st)) S.scrollTop = top;
   if (set(D, dk)) {
@@ -328,6 +329,18 @@ function mirando(i, my) { // quien aún no tiene sitio y llega entre dos juegos
 function ranks(delta) {
   const L = G.P.map((p, i) => [p, i]).sort((a, b) => C.net(b[0]) - C.net(a[0])), M = Math.max(1, ...L.map(x => C.net(x[0])));
   return `<div class="rank">${L.map(([p, i], k) => `<div>${av(p.a, COL[i])}<b>${esc(p.n)}${delta ? `<small class="${cls(C.net(p) - p.bs)}">${sg(C.net(p) - p.bs)}</small>` : `<small class="ti">${['Don', 'Consigliere', 'Capo', 'Soldado'][k]}</small>`}</b><span class="tot">${fmt(C.net(p))}</span><div class="bar"><i style="width:${Math.max(1, C.net(p) / M * 100)}%;background:${COL[i]}"></i></div></div>`).join('')}</div>`;
+}
+/* alguien se queda sin fichas: Tuk Saul y los policías Seis y Siete saldan la cuenta, y la familia le despide */
+function ajuste(i) {
+  const V = G.v.map(k => G.P[k]).filter(Boolean), uno = V.length < 2, tu = G.v.includes(i), n = lista(V.map(p => esc(p.n)));
+  return [`<div class="adios ${salon === 'listo' ? '' : 'ya'}"><div class="fotos">${V.map(p => `<div class="pc" style="${img(p.a)}"></div>`).join('')}</div><h2>${n}</h2><p class="dep">${uno ? 'Descansa' : 'Descansad'} en paz</p><p>${uno ? 'Te has jugado' : 'Os habéis jugado'} hasta la última ficha, y con elegancia. Esta noche el club baja las luces, la banda toca más despacio y ${uno ? 'tu copa se queda llena en la barra' : 'vuestras copas se quedan llenas en la barra'}.</p><p>La familia nunca olvida a los suyos.</p><p class="fir">Tuk Saul</p><small>${tu ? `Vuelves como tu primo, con ${C.LOAN} fichas prestadas.` : uno ? `Su primo hereda la silla y una deuda de ${C.LOAN} fichas.` : `Sus primos heredan las sillas y una deuda de ${C.LOAN} fichas cada uno.`}</small></div>`, ''];
+}
+function ajusteSon() { // solo suena lo que aún no ha pasado
+  const t = Math.max(0, (hostNow() - G.t0) / 1000), a = (s, f) => { if (s >= t) f(s - t); };
+  for (let k = 0; k < 6; k++) a(.2 + k * .38, w => beep(70, .09, 'sine', .16, w)); a(2.7, w => [98, 117, 147].forEach(f => beep(f, 2.2, 'sawtooth', .035, w)));
+  for (let k = 0; k < 13; k++) a(5.2 + k * .1, w => { beep(95 + Math.random() * 40, .09, 'square', .13, w); beep(1700 + Math.random() * 900, .03, 'sawtooth', .05, w); });
+  a(6.4, w => beep(48, .35, 'sine', .3, w)); for (const s of [7.6, 9.6]) a(s, w => [[262, .13], [524, .06], [629, .045], [786, .03]].forEach(([f, v]) => beep(f, 2.6, 'sine', v, w)));
+  if (G.v.includes(mySeat())) setTimeout(() => { try { if (G.ph === 'ajuste') navigator.vibrate && navigator.vibrate([60, 40, 60, 40, 60, 40, 200]); } catch {} }, Math.max(0, 5200 - t * 1000));
 }
 function between(i, my) {
   const L = G.P.slice().sort((a, b) => C.net(b) - C.net(a)), debt = G.P.filter(p => p.d);
@@ -423,7 +436,7 @@ function home(L) {
     `${btn('crea', 'Crear sala', '', 'style="width:100%"')}<div class="row ent"><input id="code" maxlength="8" placeholder="Código" aria-label="Código de sala" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">${btn('entra', 'Entrar', 'lt')}</div><button class="tx" style="width:100%" data-a="solo">Practicar con bots</button>`];
 }
 /* ================= acciones ================= */
-const RULES = `<h2>Cómo se juega</h2><p>Todos empezáis con ${C.START} fichas. Gana quien tenga más al final.</p><h3>El salón</h3><p>Anda con el pulgar izquierdo y mira con el derecho. En ordenador, flechas o WASD y arrastrar con el ratón. Toca una mesa, o su nombre abajo, y vas solo.</p><p>Cuando estéis todos en la misma mesa, empieza el juego. Si ya está la mayoría, espera 25 segundos a los demás. No se repite la mesa que se acaba de jugar.</p><p>Si te quedas a cero, la familia te presta ${C.LOAN}: sigues jugando, pero se descuentan al final.</p><h3>Ruleta</h3><p>Elige ficha y toca el tapete. Pleno paga 35 a 1, docena 2 a 1; rojo, negro, par, impar y mitades, 1 a 1.</p><h3>Blackjack</h3><p>Jugáis a la vez contra la banca, que se planta en 17. Blackjack paga 3 a 2. Puedes doblar y separar parejas.</p><h3>La fuga</h3><p>El premio crece mientras el coche huye. Bájate antes de que os pille la policía o lo pierdes todo. La mitad de las huidas no llega a ×2.</p><h3>Póker</h3><p>Texas Hold’em sin límite, cuatro manos. Las ciegas suben cada dos juegos. Si se acaba tu tiempo, pasas o no vas.</p><h3>La sala</h3><p>Uno crea la sala y pasa el enlace o el código de cinco letras. Si se te cierra la página, vuelve a abrir el enlace: tu sitio te espera.</p><h3>Si llega alguien tarde</h3><p>Puede sentarse en lugar de un bot y sigue con sus fichas. O pulsad la flecha circular para reiniciar la sala y dejar sitio.</p><h3>Si alguien se va</h3><p>Sale como ausente y la partida sigue sin esperarle. Al volver recupera su sitio y sus fichas.</p><div class="row"><button class="btn" data-a="close">Entendido</button></div>`;
+const RULES = `<h2>Cómo se juega</h2><p>Todos empezáis con ${C.START} fichas. Gana quien tenga más al final.</p><h3>El salón</h3><p>Anda con el pulgar izquierdo y mira con el derecho. En ordenador, flechas o WASD y arrastrar con el ratón. Toca una mesa, o su nombre abajo, y vas solo.</p><p>Cuando estéis todos en la misma mesa, empieza el juego. Si ya está la mayoría, espera 25 segundos a los demás. No se repite la mesa que se acaba de jugar.</p><p>Si te quedas a cero, vienen a verte Tuk Saul y los policías Seis y Siete, y no lo cuentas. Tu primo hereda la silla con ${C.LOAN} fichas prestadas, que se descuentan al final.</p><h3>Ruleta</h3><p>Elige ficha y toca el tapete. Pleno paga 35 a 1, docena 2 a 1; rojo, negro, par, impar y mitades, 1 a 1.</p><h3>Blackjack</h3><p>Jugáis a la vez contra la banca, que se planta en 17. Blackjack paga 3 a 2. Puedes doblar y separar parejas.</p><h3>La fuga</h3><p>El premio crece mientras el coche huye. Bájate antes de que os pille la policía o lo pierdes todo. La mitad de las huidas no llega a ×2.</p><h3>Póker</h3><p>Texas Hold’em sin límite, cuatro manos. Las ciegas suben cada dos juegos. Si se acaba tu tiempo, pasas o no vas.</p><h3>La sala</h3><p>Uno crea la sala y pasa el enlace o el código de cinco letras. Si se te cierra la página, vuelve a abrir el enlace: tu sitio te espera.</p><h3>Si llega alguien tarde</h3><p>Puede sentarse en lugar de un bot y sigue con sus fichas. O pulsad la flecha circular para reiniciar la sala y dejar sitio.</p><h3>Si alguien se va</h3><p>Sale como ausente y la partida sigue sin esperarle. Al volver recupera su sitio y sus fichas.</p><div class="row"><button class="btn" data-a="close">Entendido</button></div>`;
 function dlg(h) { $('dlgb').innerHTML = h; $('dlg').showModal(); }
 const sendRb = ok => send({ t: 'rb', b: U.rb, ok: ok ? 1 : 0 });
 let rbT = 0; const lateRb = () => { clearTimeout(rbT); const k = rk(); rbT = setTimeout(() => { if (k === rk() && G.s && G.s.k === 'bet') sendRb(0); }, 350); };

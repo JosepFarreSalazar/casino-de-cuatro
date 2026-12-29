@@ -9,6 +9,8 @@ const mesa = (h, bots) => { const G = C.fresh(); for (let i = 0; i < h; i++) C.a
 { const G = mesa(3, 0); let t = 1000; for (let i = 0; i < 3; i++) sit(G, i, 'ru', t); t = corre(G, t, 2000); C.apply(G, 'h1', { t: 'up' }, t, no); C.apply(G, 'h2', { t: 'up' }, t, no); t = corre(G, t, 9000); ok(G.ph === 'lobby' && !G.dl, 'levantarse para la cuenta'); }
 { const G = mesa(1, 0); sit(G, 0, 'ru', 1000); corre(G, 1000, 30000); ok(G.ph === 'lobby', 'uno solo no empieza'); }
 { const G = mesa(2, 0); sit(G, 0, 'cr', 1000); corre(G, 1000, 6000, i => i === 1); ok(G.game === 'cr', 'no se espera a un ausente'); }
+{ const G = mesa(2, 1); let t = 1000; sit(G, 0, 'ru', t); sit(G, 1, 'ru', t); t = corre(G, t, 6000); G.P[1].ch = 0; let n = 0; while (G.ph === 'play' && n++ < 2000) t = corre(G, t, 100);
+  ok(G.ph === 'ajuste' && G.v.join() === '1' && G.P[1].ch === C.LOAN && G.P[1].d === C.LOAN, 'a cero: visita de Tuk Saul y préstamo'); const s = G.sub; t = corre(G, t, 12000); ok(G.ph === 'ajuste', 'nadie pierde turno mientras tanto'); corre(G, t, 700); ok(G.ph === 'play' && G.sub === s && G.s.k === 'bet', 'y la partida sigue'); }
 let mal = 0;
 for (let k = 0; k < 40; k++) { const G = mesa(1, 3); G.len = 4; let t = 1000, n = 0, last = '', roto = false;
   while (G.ph !== 'end' && n++ < 60000) {

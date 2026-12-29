@@ -59,8 +59,16 @@
   }
   function nextRound(G, now) {
     G.sub++;
+    const V = G.P.map((p, i) => i).filter(i => G.P[i].ch < 2 * MIN); // arruinados: visita de Tuk Saul, y su primo sigue con un préstamo
+    if (V.length) {
+      V.forEach(i => { G.P[i].ch += LOAN; G.P[i].d += LOAN; }); G.v = V;
+      G.ph = 'ajuste'; G.s = { k: 'fin', b: {}, w: {}, n: G.s && G.s.n != null ? G.s.n : null }; phase(G, now, 12500); return;
+    }
+    ronda(G, now);
+  }
+  function ronda(G, now) {
     if (G.sub > GAMES[G.game].r) { G.ph = 'between'; G.s = null; G.ok = {}; phase(G, now, 15000); return; }
-    G.P.forEach(p => { if (p.ch < 2 * MIN) { p.ch += LOAN; p.d += LOAN; } });
+    G.ph = 'play';
     ({ ru: ruInit, bj: bjInit, cr: crInit, pk: pkInit })[G.game](G, now);
   }
   const allOk = (G, ok, away) => G.P.every((p, i) => ok[i] || away(i));
@@ -402,6 +410,7 @@
       }
       return false;
     }
+    if (G.ph === 'ajuste') { if (now < G.dl) return false; ronda(G, now); return true; }
     if (G.ph !== 'play') return false;
     return ({ ru: ruTick, bj: bjTick, cr: crTick, pk: pkTick })[G.game](G, now, away);
   }
