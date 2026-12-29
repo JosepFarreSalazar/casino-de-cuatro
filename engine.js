@@ -59,7 +59,7 @@
   }
   function nextRound(G, now) {
     G.sub++;
-    const V = G.P.map((p, i) => i).filter(i => G.P[i].ch < 2 * MIN); // arruinados: visita de Tuk Saul, y su primo sigue con un préstamo
+    const V = G.P.map((p, i) => i).filter(i => G.P[i].ch < 2 * MIN); // arruinados: visita de Tung Tung Tung Sahur, y su primo sigue con un préstamo
     if (V.length) {
       V.forEach(i => { G.P[i].ch += LOAN; G.P[i].d += LOAN; }); G.v = V;
       G.ph = 'ajuste'; G.s = { k: 'fin', b: {}, w: {}, n: G.s && G.s.n != null ? G.s.n : null }; phase(G, now, 12500); return;

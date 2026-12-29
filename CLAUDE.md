@@ -7,7 +7,7 @@ Es passeja en primera persona per un club dels anys 30 i es veu els altres. Quan
 ## Regles
 - 1.000 fitxes cadascú; partida de 4, 6 o 8 jocs: ruleta (3 tirades), blackjack (3 mans), La fuga (3 fugides), pòquer (4 mans).
 - Tots a la mateixa taula: comença en 5 s. Majoria: espera 25 s els altres. No es repeteix la taula acabada de jugar.
-- Qui es queda a zero (menys de 20 fitxes): fase `ajuste` de 12,5 s. Venen Tuk Saul i els policies Seis i Siete, el maten, surt una esquela i el seu «cosí» segueix amb un préstec de 300, que es descompta al final.
+- Qui es queda a zero (menys de 20 fitxes): fase `ajuste` de 12,5 s. Venen Tung Tung Tung Sahur i els policies Seis i Siete, el maten, surt una esquela i el seu «cosí» segueix amb un préstec de 300, que es descompta al final.
 - Els policies 6 i 7 custodien la porta i fan el gest «6-7» quan t'hi acostes.
 
 ## Arquitectura

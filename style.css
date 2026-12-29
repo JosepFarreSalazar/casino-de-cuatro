@@ -260,7 +260,7 @@ body[data-g=salon] .st.turn{translate:none}
 .pk1>:first-child:not(b){-webkit-mask:linear-gradient(#000 45%,#0002 72%);mask:linear-gradient(#000 45%,#0002 72%)}
 
 /* la despedida: esquela de papel con orla negra */
-body[data-g=ajuste]{background:linear-gradient(#0f080600 45%,#0f0806),url(img/saul.webp) 50% 20%/cover no-repeat #0f0806}
+body[data-g=ajuste]{background:linear-gradient(#0f080600 45%,#0f0806),url(img/sahur.webp) 50% 20%/cover no-repeat #0f0806}
 body[data-g=ajuste] #dock{display:none}
 body[data-g=ajuste] #stage{display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 max(22px,env(safe-area-inset-bottom))}
 .adios{align-self:center;width:min(88%,360px);text-align:center;color:var(--dark);background:linear-gradient(160deg,#fff4,#fff0 40%),var(--papel);border:7px solid #120d0b;box-shadow:inset 0 0 0 4px #e6dcc3,inset 0 0 0 5px #120d0b,0 22px 44px #000d;padding:18px 20px 15px;animation:adios .9s 7.700s both}

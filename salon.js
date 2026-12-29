@@ -290,9 +290,9 @@ function coche({ x, z }) { // berlina negra sobre tarima de mármol, tras un cor
 }
 
 /* ---------- personajes ---------- */
-const TRAJE = [0x2b2825, 0xc9bfa8, 0x4a1016, 0x1b1d24, 0x4a1420, 0x3a2140, 0x15130f, 0x1a2845, 0x1a2845, 0x1c1a20], CORBATA = [0xb0884a, 0x1f2a44, 0xb0884a, 0x8e1822, 0xb0884a, 0xe6dcc3, 0x14402f, 0x0d0d10, 0x0d0d10, 0x8e1822];
-const PIEL = [0xd9691f, 0x74838f, 0x9a5a24, 0x3f2318, 0x6aa834, 0xc9648c, 0x7a5230, 0x8d8580, 0xb98d5e, 0xc68a3e], PARPADO = [0xc4611e, 0x5c6a76, 0x7a4218, 0x2a150e, 0x4f8a24, 0xa8446c, 0x5a3a20, 0x6c6560, 0x946c42, 0x9c6626];
-function busto(a) { // a: 0 zorro, 1 tiburón, 2 búho, 3 toro, 4 rana, 5 pulpo, 6 sabueso (empleados), 7 y 8 los policías Seis y Siete, 9 Tuk Saul
+const TRAJE = [0x2b2825, 0xc9bfa8, 0x4a1016, 0x1b1d24, 0x4a1420, 0x3a2140, 0x15130f, 0x1a2845, 0x1a2845, 0x8b6242], CORBATA = [0xb0884a, 0x1f2a44, 0xb0884a, 0x8e1822, 0xb0884a, 0xe6dcc3, 0x14402f, 0x0d0d10, 0x0d0d10, 0x8e1822];
+const PIEL = [0xd9691f, 0x74838f, 0x9a5a24, 0x3f2318, 0x6aa834, 0xc9648c, 0x7a5230, 0x8d8580, 0xb98d5e, 0x8b6242], PARPADO = [0xc4611e, 0x5c6a76, 0x7a4218, 0x2a150e, 0x4f8a24, 0xa8446c, 0x5a3a20, 0x6c6560, 0x946c42, 0x85502a];
+function busto(a) { // a: 0 zorro, 1 tiburón, 2 búho, 3 toro, 4 rana, 5 pulpo, 6 sabueso (empleados), 7 y 8 los policías Seis y Siete, 9 Tung Tung Tung Sahur
   const L = [], tr = TRAJE[a], cb = CORBATA[a], pl = PIEL[a], ng = 0x0b0a0a, hueso = 0xefe7d6;
   const g = (geo, p, c, o = {}) => L.push(pieza(geo, { ...o, p, c }));
   const E = (r, p, c, s, rr) => g(new T.SphereGeometry(r, 16, 12), p, c, { s, r: rr });
@@ -300,6 +300,15 @@ function busto(a) { // a: 0 zorro, 1 tiburón, 2 búho, 3 toro, 4 rana, 5 pulpo,
   const Y = (r1, r2, h, p, c, rr, n = 18) => g(new T.CylinderGeometry(r1, r2, h, n), p, c, { r: rr });
   const ojos = (x, y, z, r, iris = 0x2a1a0c) => { for (const s of [-1, 1]) { E(r, [s * x, y, z], 0xf5f0e2); E(r * .6, [s * x, y, z + r * .58], iris); E(r * .33, [s * x, y, z + r * .98], ng); g(new T.SphereGeometry(r * 1.12, 12, 8, 0, 6.3, 0, 1.15), [s * x, y, z], PARPADO[a], { r: [18, 0, s * -10] }); } };
   const fedora = (y, c, cinta, r = .16) => { Y(.29, .29, .014, [0, y, 0], c, [-5, 0, 0], 28); g(new T.TorusGeometry(.287, .012, 6, 28), [0, y + .004, 0], c, { r: [85, 0, 0] }); Y(r * .82, r, .15, [0, y + .08, 0], c); E(r * .82, [0, y + .15, 0], c, [1, .35, 1]); Y(r * 1.02, r * 1.04, .035, [0, y + .03, 0], cinta); };
+  if (a === 9) { // un tronco con cara, sombrero y pajarita
+    const V = 0x7a4522, r = y => .225 + .012 * Math.sin(y * 9);
+    g(new T.LatheGeometry([[.001, .7], [.19, .7], [.215, .76], ...[.9, 1.1, 1.3, 1.5, 1.7, 1.85].map(y => [r(y), y]), [.2, 1.93], [.001, 1.94]].map(p => new T.Vector2(...p)), 26), [0, 0, 0], pl);
+    for (let k = 0; k < 15; k++) { const t = 1.1 + k * .27 + (k % 3) * .05, y = .95 + (k * 37 % 70) / 100; if (Math.sin(t) < .75) E(.012, [Math.cos(t) * r(y), y, Math.sin(t) * r(y)], V, [.7, 9 + k % 4 * 3, .7]); }
+    ojos(.1, 1.62, .18, .092, 0x1a0f08); for (const s of [-1, 1]) g(new T.BoxGeometry(.11, .02, .025), [s * .1, 1.755, .225], 0x3a1e0c, { r: [0, 0, s * 16] });
+    K(.035, .13, [0, 1.52, .275], 0x95592c, [80, 0, 0], 10); g(new T.TorusGeometry(.085, .013, 8, 18, Math.PI), [0, 1.43, .225], 0x35180a, { r: [0, 0, 180] }); for (const s of [-1, 1]) E(.02, [s * .088, 1.435, .222], V);
+    for (const s of [-1, 1]) K(.05, .11, [s * .055, 1.24, .24], 0x8e1822, [0, 0, s * 90], 8); E(.024, [0, 1.24, .25], 0x5e1018); fedora(1.9, 0x17130f, 0x8e1822, .2);
+    return junta(L);
+  }
   // traje, camisa y corbata o pajarita
   g(new T.LatheGeometry([[.001, .78], [.2, .78], [.215, .95], [.2, 1.1], [.235, 1.28], [.2, 1.39], [.09, 1.45], [.001, 1.46]].map(p => new T.Vector2(...p)), 20), [0, 0, 0], a === 6 ? 0x4a1016 : tr, { s: [1.05, 1, .78] });
   { const s = new T.Shape(); s.moveTo(-.075, 1.42); s.lineTo(.075, 1.42); s.lineTo(0, 1.1); g(new T.ExtrudeGeometry(s, { depth: .02, bevelEnabled: false }), [0, 0, .168], hueso); // pechera y solapas
@@ -336,24 +345,22 @@ function busto(a) { // a: 0 zorro, 1 tiburón, 2 búho, 3 toro, 4 rana, 5 pulpo,
     E(.07, [0, 1.47, .13], pl, [1.5, .55, .8]); ojos(.078, 1.655, .155, .032); Y(.222, .2, .05, [0, 1.005, 0], 0x0d0b0a); g(new T.BoxGeometry(.06, .05, .02), [0, 1.005, .172], LATON);
     Y(.19, .185, .06, [0, 1.76, 0], 0x0f1a30); Y(.25, .19, .07, [0, 1.82, 0], tr); E(.25, [0, 1.85, 0], tr, [1, .16, 1]); g(new T.CylinderGeometry(.2, .23, .012, 20, 1, false, -1.1, 2.2), [0, 1.735, .05], ng, { r: [14, 0, 0] });
   }
-  if (a === 9) { // león viejo, sombrero blanco, abrigo con pieles y puro
-    for (let k = 0; k < 18; k++) { const t = k * .349; E(.085, [Math.cos(t) * .19, 1.6 + Math.sin(t) * .2, -.05], k % 2 ? 0x4a2410 : 0x5e3016, [1, 1, .9]); } E(.21, [0, 1.6, -.1], 0x4a2410);
-    E(.18, [0, 1.62, .03], pl, [1, 1.05, 1]); for (const s of [-1, 1]) { E(.065, [s * .048, 1.55, .19], 0xe9d3a4, [1, .8, .8]); E(.09, [s * .15, 1.4, .06], 0x7a5a3c, [1.3, .6, 1.2]); E(.07, [s * .12, 1.33, .14], 0x7a5a3c, [.8, 1.3, .6]); } E(.05, [0, 1.49, .17], 0x5e3016, [1, 1.1, .7]);
-    K(.035, .05, [0, 1.585, .235], 0x2a120c, [180, 0, 0], 4); ojos(.075, 1.675, .17, .03, 0x7a4a10); Y(.013, .015, .15, [.075, 1.535, .29], 0x4a2412, [78, 30, 0], 10); E(.016, [.112, 1.548, .355], 0xff6a20); fedora(1.77, 0xe6dcc3, 0x5e1018, .17);
-    g(new T.TorusGeometry(.075, .008, 6, 20), [0, 1.2, .2], LATON); E(.022, [0, 1.12, .215], LATON);
-  }
   if (a === 6) { E(.18, [0, 1.62, 0], pl); E(.09, [0, 1.56, .17], 0xc9a77a, [1, .8, 1.2]); E(.032, [0, 1.595, .275], ng); for (const s of [-1, 1]) E(.075, [s * .185, 1.56, .01], 0x4a2e18, [.5, 1.7, .9], [0, 0, s * 10]); ojos(.07, 1.66, .15, .03); }
   return junta(L);
 }
 export function figura(a) { // mira hacia +z; las piernas van sueltas para andar y sentarse
   const tr = TRAJE[a], F = new T.Group(), c = new T.Mesh(H.fig[a] ||= busto(a), MAT.pano);
-  const pg = H.fig['p' + a] ||= junta([pieza(new T.CylinderGeometry(.085, .06, .76, 12), { p: [0, -.36, 0], c: tr }), pieza(new T.SphereGeometry(.075, 12, 8), { p: [0, -.76, .045], s: [.8, .5, 1.6], c: a === 1 ? 0xefe7d6 : 0x0b0a0a })]);
+  const pg = H.fig['p' + a] ||= junta([pieza(new T.CylinderGeometry(.085, .06, .76, 12), { p: [0, -.36, 0], c: tr }), pieza(new T.SphereGeometry(.075, 12, 8), { p: [0, -.76, .045], s: [.8, .5, 1.6], c: a === 9 ? 0x85502a : a === 1 ? 0xefe7d6 : 0x0b0a0a })]);
   const p1 = new T.Mesh(pg, MAT.pano), p2 = new T.Mesh(pg, MAT.pano); p1.position.set(.09, .8, 0); p2.position.set(-.09, .8, 0); F.add(c, p1, p2);
   F.userData = { c, p1, p2, a: 0, s: sombra(.95, .95, 0, 0, .75, F), b: [] };
   if (a > 6) { // brazos con hombro y codo: x > 0 primero
     const mano = a === 9 ? PIEL[9] : 0xf0ebe0, al = H.fig['al' + a] ||= junta([pieza(new T.SphereGeometry(.076, 12, 8), { c: tr }), pieza(new T.CylinderGeometry(.066, .055, .29, 12), { p: [0, -.15, 0], c: tr })]);
-    const am = H.fig['am' + a] ||= junta([pieza(new T.CylinderGeometry(.056, .046, .27, 12), { p: [0, -.13, 0], c: tr }), pieza(new T.CylinderGeometry(.05, .05, .04, 12), { p: [0, -.25, 0], c: a === 9 ? 0xefe7d6 : LATON }), pieza(new T.SphereGeometry(.05, 12, 8), { p: [0, -.32, 0], s: [1, 1.2, .5], c: mano }), ...[-1, 1].map(s => pieza(new T.SphereGeometry(.018, 8, 6), { p: [s * .045, -.3, .015], c: mano }))]);
+    const am = H.fig['am' + a] ||= junta([pieza(new T.CylinderGeometry(.056, .046, .27, 12), { p: [0, -.13, 0], c: tr }), pieza(new T.CylinderGeometry(.05, .05, .04, 12), { p: [0, -.25, 0], c: a === 9 ? tr : LATON }), pieza(new T.SphereGeometry(.05, 12, 8), { p: [0, -.32, 0], s: [1, 1.2, .5], c: mano }), ...[-1, 1].map(s => pieza(new T.SphereGeometry(.018, 8, 6), { p: [s * .045, -.3, .015], c: mano }))]);
     for (const s of [1, -1]) { const h = new T.Group(), q = new T.Mesh(am, MAT.pano); h.position.set(s * .23, 1.35, 0); h.rotation.z = s * .16; q.position.y = -.29; q.rotation.x = -.25; h.add(new T.Mesh(al, MAT.pano), q); c.add(h); F.userData.b.push([h, q]); }
+  }
+  if (a === 9) { // el bate, en la mano derecha del que mira
+    const b = new T.Mesh(H.fig.bate ||= junta([pieza(new T.CylinderGeometry(.052, .02, .72, 14), { p: [0, -.32, .34], r: [90, 0, 0], c: 0xc08a50 }), pieza(new T.SphereGeometry(.052, 12, 8), { p: [0, -.32, .7], c: 0xc08a50 }), pieza(new T.SphereGeometry(.032, 10, 8), { p: [0, -.32, -.03], c: 0x85502a }), pieza(new T.CylinderGeometry(.027, .023, .16, 12), { p: [0, -.32, .06], r: [90, 0, 0], c: 0x3a1e0c })]), MAT.pano); F.userData.b[0][1].add(b);
+    for (const [h] of F.userData.b) { h.position.y = 1.18; h.scale.set(.8, 1, .8); }
   }
   if (a === 7 || a === 8) { // la chapa con su número y la metralleta, guardada hasta que haga falta
     const n = a - 1, m = new T.MeshStandardMaterial({ map: tx(lz(128, 128, q => { q.fillStyle = '#b0884a'; q.fillRect(0, 0, 128, 128); q.strokeStyle = '#3a2810'; q.lineWidth = 6; q.strokeRect(9, 9, 110, 110); letra(q, n, 64, 70, 104, '#1a1008'); }), false), roughness: .4, metalness: .3 });
@@ -368,7 +375,7 @@ export function rotula(m, a, b, col, bub) {
   const k = [a, b, col, bub].join('|'), u = m.userData; if (u.k === k) return; u.k = k;
   const q = u.c.getContext('2d'), sans = '"Alegreya Sans",sans-serif'; q.shadowBlur = 0; q.clearRect(0, 0, 512, 192);
   if (bub) { q.font = `46px ${sans}`; const w = Math.min(500, q.measureText(bub).width + 50); q.fillStyle = HUESO; q.beginPath(); q.roundRect(256 - w / 2, 2, w, 64, 4); q.fill(); letra(q, bub, 256, 36, 46, '#1b120b', sans); }
-  q.shadowColor = '#000'; q.shadowBlur = 12; for (let i = 0; i < 2; i++) { letra(q, a, 256, 106, 60); if (b) letra(q, b, 256, 158, 40, '#d6c497', sans); }
+  q.shadowColor = '#000'; q.shadowBlur = 12; for (let i = 0; i < 2; i++) { q.save(); q.translate(256, 0); q.scale(Math.min(1, 26 / (a.length * 1.75)), 1); letra(q, a, 0, 106, 60); q.restore(); if (b) letra(q, b, 256, 158, 40, '#d6c497', sans); }
   if (col) { q.shadowBlur = 0; q.fillStyle = col; q.fillRect(206, 185, 100, 5); } u.t.needsUpdate = true;
 }
 
@@ -377,7 +384,7 @@ export function construye(escena) {
   for (const k in cubos) { const m = malla(junta(cubos[k]), MAT[k]); m.matrixAutoUpdate = false; m.updateMatrix(); delete cubos[k]; }
   for (const k in MESAS) { const m = MESAS[k], f = m.emp = figura(6); f.position.set(m.x + m.crupier[0], 0, m.z + m.crupier[1]); f.rotation.y = k === 'cr' ? .9 : 0; S.add(f); }
   H.guardia = [8, 7].map((a, i) => { const f = figura(a); f.position.set(i ? 1.4 : -1.4, 0, 8.2); f.rotation.y = Math.PI; const n = f.userData.n = cartel(); rotula(n, String(a - 1), '', '', ''); n.scale.set(2.2, .825, 1); n.position.y = 2.12; n.material.opacity = 0; f.add(n); S.add(f); return f; });
-  H.saul = figura(9); H.saul.scale.setScalar(1.1); H.saul.visible = false; S.add(H.saul);
+  H.sahur = figura(9); H.sahur.scale.setScalar(1.12); H.sahur.visible = false; S.add(H.sahur);
   MAT.alma = new T.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0, emissive: 0x8fa8c0, emissiveIntensity: .5 });
   H.barman = figura(6); H.barman.position.set(0, 0, -8); S.add(H.barman);
   const g = new T.BufferGeometry(), a = new Float32Array(480); for (let i = 0; i < 160; i++) { a[i * 3] = (azar() - .5) * 20; a[i * 3 + 1] = .5 + azar() * 3.6; a[i * 3 + 2] = (azar() - .5) * 16; }

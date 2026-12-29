@@ -130,7 +130,7 @@ function seisSiete(f, k, t) { // k: de brazos caídos (0) a palmas arriba, sube 
   f.userData.b.forEach(([h, q], i) => { const s = i ? -1 : 1, o = Math.sin(t * 7.5) * s; h.rotation.x = (-.15 + o * .22) * k; h.rotation.z = s * (.16 + .1 * k); q.rotation.x = -.25 + (-1.35 + o * .38) * k; q.rotation.y = s * .25 * k; });
 }
 function guardias(dt) {
-  H.saul.visible = false;
+  H.sahur.visible = false;
   H.guardia.forEach((f, i) => { const s = i ? 1 : -1, u = f.userData, d = Math.hypot(yo.x - s * 1.4, yo.z - 8.2); f.position.set(s * 1.4, 0, 8.2); u.g.visible = false; pose(f, false, 0, 0, dt);
     u.k = (u.k || 0) + ((d < 5 ? 1 : 0) - (u.k || 0)) * suave(4, dt); seisSiete(f, u.k, reloj); u.n.material.opacity = API.sinRotulos ? 0 : u.k; u.n.position.y = 2.12 + Math.sin(reloj * 7.5) * s * .07 * u.k; f.rotation.y += giro((d < 5 ? Math.atan2(yo.x - s * 1.4, yo.z - 8.2) : Math.PI) - f.rotation.y) * suave(5, dt); });
 }
@@ -150,9 +150,10 @@ function escena(dt) {
     if (g > 0) { u.b[0][0].rotation.x = -.35 * g; u.b[0][1].rotation.x = -.25 - 1.3 * g; u.b[0][1].rotation.y = -.5 * g; u.b[1][0].rotation.x = -.9 * g; u.b[1][1].rotation.x = -.25 - .75 * g; u.b[1][1].rotation.y = .7 * g; }
     u.g.visible = g > .5; u.g.position.z = .34 - (tiro ? Math.random() * .03 : 0); u.f.visible = tiro && Math.random() < .6; u.f.scale.setScalar(.35 + Math.random() * .4);
   });
-  const S9 = H.saul, b = S9.userData.b; S9.visible = true; const v = va(S9, 0, 8.6, .5, 4.75, .5, 2.7); S9.rotation.y = v ? Math.atan2(.5, -3.85) : Math.atan2(-1.1 + tramo(t, 6.8, 7.6) * .8, -.9 - tramo(t, 6.8, 7.6) * 2);
-  const o = tramo(t, 4.5, 4.8) * (1 - tramo(t, 5.2, 5.6)), h = tramo(t, 7, 7.8); b[0][0].rotation.x = -1.5 * o; b[0][1].rotation.x = -.25 - .1 * o - 1.5 * h; b[1][1].rotation.x = -.25 - 1.5 * h; b[0][1].rotation.y = -.7 * h; b[1][1].rotation.y = .7 * h; S9.userData.c.rotation.x = .2 * h; // da la orden y luego se recoge
-  esc.l.position.set(S9.position.x, 2.42, S9.position.z); esc.l.material.opacity = tramo(t, 2.6, 3) * (1 - tramo(t, 6.8, 7.4)); esc.l.scale.set(1.5, .5625, 1);
+  const S9 = H.sahur, b = S9.userData.b; S9.visible = true; const v = va(S9, 0, 8.6, .1, 4.5, .5, 2.7), h = tramo(t, 6.8, 7.6); S9.rotation.y = v ? Math.atan2(.1, -4.1) : Math.atan2(-.95 + h * .85, -.75 - h * 2);
+  let o = tramo(t, 4.3, 4.85); if (t > 4.85) o = t < 6 ? .5 + .5 * Math.cos((t - 4.85) / .38 * Math.PI * 2) : 0; // tung, tung, tung
+  b[0][0].rotation.x = -.35 - 1.9 * o; b[0][1].rotation.x = -1.15 - .4 * h + (t > 4.85 && t < 6 ? .55 * (1 - o) : 0); b[1][0].rotation.x = Math.sin(t * 8) * .4 * v; S9.userData.c.rotation.x = .12 * h + (t > 4.85 && t < 6 ? .16 * (1 - o) : 0);
+  esc.l.position.set(S9.position.x, 2.68, S9.position.z); esc.l.material.opacity = tramo(t, 2.6, 3) * (1 - tramo(t, 6.8, 7.4)); esc.l.scale.set(1.5, .5625, 1);
   const z = tramo(t, 2.4, 5), w = calma.matches ? 0 : tiro ? (Math.random() - .5) * .03 : 0; cam.position.set(.1 - z * .15 + w, 1.5 - z * .1 + w, -.5 + z * .5 - tramo(t, 6.5, 9) * .3); cam.rotation.set(-.03, Math.PI, 0);
   R.toneMappingExposure = 1.5 - .95 * tramo(t, 7, 8.6); H.puerta.intensity = tiro && Math.random() < .5 ? 42 : 24;
 }
@@ -185,7 +186,7 @@ const API = window.Mundo = {
   escena(V, t = 0) { // V: avatares de los arruinados, o null para volver
     if (!V) return acaba(); if (esc || !listo) return; esc = { V, t, f: V.map(figura), m: V.map(figura), l: cartel() };
     for (const f of esc.f) { f.rotation.order = 'YXZ'; S.add(f); } for (const m of esc.m) { m.traverse(o => { if (o.isMesh && o !== m.userData.s) o.material = MAT.alma; }); m.visible = false; S.add(m); }
-    rotula(esc.l, 'Tuk Saul', '', '', 'Nada personal'); S.add(esc.l);
+    rotula(esc.l, 'Tung Tung Tung Sahur', '', '', 'Nada personal'); S.add(esc.l);
   },
   remoto(id, m) { if (typeof id === 'string' && m.length === 3) remotos.set(id, [Math.max(-HW, Math.min(HW, m[0])), Math.max(-HD, Math.min(HD, m[1])), m[2]]); },
   ir(k) { // por el pasillo central, que está siempre libre
