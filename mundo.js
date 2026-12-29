@@ -33,9 +33,9 @@ function monta(el) {
     const m = MESAS[k], c = letreros[k] = cartel(); c.position.set(m.x, 2.05, m.z); S.add(c);
     const a = aros[k] = malla(new T.PlaneGeometry(.9, .9), new T.MeshBasicMaterial({ map: aro, color: 0xd8b878, transparent: true, depthWrite: false }), [m.x, .02, m.z + m.llega], [-90, 0, 0]); a.renderOrder = 2;
   }
-  S.add(cam); H.dice = cartel(); S.add(H.dice); for (const [k, t, x, y, z] of [['bar', 'La barra', 0, 3.05, -7.6], ['espejo', 'Espejo', HW - .4, 3.1, ESPEJO.z]]) { const c = SITIOS[k].c = cartel(); c.position.set(x, y, z); rotula(c, t, '', '', ''); S.add(c); }
+  dibujos(); S.add(cam); H.dice = cartel(); S.add(H.dice); for (const [k, t, x, y, z] of [['bar', 'La barra', 0, 3.05, -7.6], ['espejo', 'Espejo', HW - .4, 3.1, ESPEJO.z]]) { const c = SITIOS[k].c = cartel(); c.position.set(x, y, z); rotula(c, t, '', '', ''); S.add(c); }
   const es = H.espejo = new Reflector(new T.PlaneGeometry(1.5, 2.5), { textureWidth: 512, textureHeight: 1024, color: 0xb4b0a8, multisample: 2 }); es.position.set(HW - .165, 1.5, ESPEJO.z); es.rotation.y = -Math.PI / 2; S.add(es);
-  const pinta = es.onBeforeRender; es.onBeforeRender = (...q) => { if (H.yo) H.yo.visible = true; if (H.mano) H.mano.visible = false; pinta.apply(es, q); if (H.yo) H.yo.visible = false; if (H.mano) H.mano.visible = true; }; // uno solo se ve en el espejo
+  const pinta = es.onBeforeRender; es.onBeforeRender = (...q) => { if (H.yo) H.yo.visible = true; if (H.mano) H.mano.visible = false; pinta.apply(es, q); if (H.yo) H.yo.visible = yo.fuera > .3; if (H.mano) H.mano.visible = !(yo.fuera > .3); }; // uno solo se ve en el espejo
   controles(); addEventListener('resize', mide); mide();
   el.addEventListener('webglcontextlost', () => { listo = false; API.alFallar(); }); // sigue en modo plano
   if (document.fonts) document.fonts.ready.then(() => { for (const c of [...Object.values(letreros), ...[...gente.values()].map(o => o.c)]) c.userData.k = ''; });
@@ -79,14 +79,29 @@ function toca(x, y) {
 
 /* ---------- gestos: los ven todos; app.js los manda por la red ---------- */
 const SITIOS = { bar: { p: [[0, -6.1]], g: 0 }, espejo: { p: [[0, .1], [8.9, .1], [9.2, ESPEJO.z]], g: -Math.PI / 2 } };
-const DURA = { empuja: .65, toca: .95, sombrero: 2, saluda: 2.2, seis: 3, baila: 4, bebe0: 9, bebe1: 9, bebe2: 9, bebe3: 9, golpe: .7 }, gestos = new Map(), ultimoToque = new Map();
+const DURA = { empuja: .65, toca: .95, sombrero: 2, saluda: 2.2, seis: 3, baila: 4, bebe0: 9, bebe1: 9, bebe2: 9, bebe3: 9, golpe: .7, pedo: 2.4, llora: 3.6, beso: 2.4, muerto: 4, risa: 3.2, gallina: 4, mangas: 2.2, billetes: 4, bofeton: 1 }, A_OTRO = ['empuja', 'toca', 'bofeton'], gestos = new Map(), ultimoToque = new Map();
 const VALE = ['Vale, dime.', 'Una zarzaparrilla, bien fría.', 'Café solo. Como la noche.', 'Leche. Aquí no juzgamos a nadie.', 'Ponche de la casa. No preguntes.'];
 const pulso = (t, a, b, c, d) => tramo(t, a, b) * (1 - tramo(t, c, d)), sorbo = t => pulso(t, 1.2, 1.8, 2.8, 3.4) + pulso(t, 5.2, 5.8, 7, 7.6);
+/* cosas que saltan: nubes, lágrimas, corazones y billetes */
+const chispas = [], TIPO = {}; const azar = n => (Math.random() - .5) * n;
+function dibujos() {
+  const sp = (map, color, o = 1) => new T.SpriteMaterial({ map, color, transparent: true, opacity: o, depthWrite: false });
+  const cor = tx(lz(64, 64, q => { q.fillStyle = '#d81e34'; q.beginPath(); q.moveTo(32, 58); q.bezierCurveTo(-14, 26, 12, -4, 32, 18); q.bezierCurveTo(52, -4, 78, 26, 32, 58); q.fill(); }), false);
+  const bil = tx(lz(128, 64, q => { q.fillStyle = '#b9c79a'; q.fillRect(0, 0, 128, 64); q.strokeStyle = '#38543a'; q.lineWidth = 5; q.strokeRect(6, 6, 116, 52); q.fillStyle = '#38543a'; q.beginPath(); q.arc(64, 32, 15, 0, 7); q.fill(); }), false);
+  TIPO.nube = { m: sp(H.brillo, 0x8fae3a, .75), s: .38, v: 1.7, g: -.25, crece: .6 }; TIPO.lagrima = { m: sp(H.brillo, 0x4aa8ff), s: .13, v: .9, g: 4 }; TIPO.corazon = { m: sp(cor, 0xffffff), s: .15, v: 1.8, g: -.15, crece: .12 }; TIPO.billete = { m: new T.MeshBasicMaterial({ map: bil, side: T.DoubleSide, color: 0xc8b898 }), plano: new T.PlaneGeometry(.2, .1), v: 3, g: 1.1 };
+}
+function suelta(f, tipo, x, y, z, vx, vy, vz) { // en ejes de la figura: z es hacia delante
+  if (chispas.length > 90) return; const k = TIPO[tipo], m = k.plano ? new T.Mesh(k.plano, k.m) : new T.Sprite(k.m), g = f.rotation.y, c = Math.cos(g), s = Math.sin(g); m.position.set(f.position.x + x * c + z * s, f.position.y + y, f.position.z + z * c - x * s);
+  if (k.plano) m.rotation.set(azar(6), azar(6), azar(6)); else m.scale.setScalar(k.s); S.add(m); chispas.push({ m, k, t: 0, x: vx * c + vz * s, y: vy, z: vz * c - vx * s, r: azar(9) });
+}
+function vuelan(dt) { for (let i = chispas.length; i--;) { const p = chispas[i], { m, k } = p; p.t += dt; if (p.t > k.v || m.position.y < .02) { S.remove(m); chispas.splice(i, 1); continue; } p.y -= k.g * dt; if (k.plano) { p.x *= 1 - 1.5 * dt; p.z *= 1 - 1.5 * dt; p.y = Math.max(-.7, p.y); m.rotation.x += p.r * dt; m.rotation.z += p.r * .6 * dt; } m.position.x += p.x * dt; m.position.y += p.y * dt; m.position.z += p.z * dt; if (k.crece) m.scale.addScalar(k.crece * dt); } }
+const teatro = k => k && !A_OTRO.includes(k) && k !== 'golpe' && !k.startsWith('bebe'); // gestos que uno quiere verse hacer
 function haceGesto(id, k) { gestos.set(id, { k, t: reloj }); }
 function gesto(id) { const g = gestos.get(id); if (!g) return null; const t = reloj - g.t; if (t > DURA[g.k]) { gestos.delete(id); return null; } return { k: g.k, t }; }
-function brazos(f, id, paso, v) { // b[1] es la mano derecha
+function brazos(f, id, paso, v, dt) { // b[1] es la mano derecha
+  f.rotation.x = 0;
   const u = f.userData, [[h0, q0], [h1, q1]] = u.b, g = gesto(id), s = Math.sin(paso) * .5 * v, k = g && g.k, t = g ? g.t : 0;
-  h0.rotation.set(s - .5 * u.a, 0, .16); h1.rotation.set(-s - .5 * u.a, 0, -.16); q0.rotation.set(-.45 - .5 * u.a, 0, 0); q1.rotation.set(-.45 - .5 * u.a, 0, 0);
+  u.c.rotation.y = 0; h0.rotation.set(s - .5 * u.a, 0, .16); h1.rotation.set(-s - .5 * u.a, 0, -.16); q0.rotation.set(-.45 - .5 * u.a, 0, 0); q1.rotation.set(-.45 - .5 * u.a, 0, 0);
   const vaso = k && k.startsWith('bebe') ? +k[4] : -1; if (u.v !== vaso) { if (u.copa) q1.remove(u.copa); u.copa = null; if (vaso >= 0) q1.add(u.copa = copa(vaso)); u.v = vaso; } if (!g) return;
   const m = (r, x, e) => { r.rotation.x += (x - r.rotation.x) * e; };
   if (k === 'empuja') { const e = pulso(t, 0, .12, .3, .6); for (const h of [h0, h1]) m(h, -1.5, e); for (const q of [q0, q1]) m(q, -.05, e); u.c.rotation.x += .22 * e; }
@@ -95,24 +110,34 @@ function brazos(f, id, paso, v) { // b[1] es la mano derecha
   else if (k === 'saluda') { const e = pulso(t, 0, .35, 1.8, 2.2); h1.rotation.z = -.16 - 1.9 * e; q1.rotation.x *= 1 - e; q1.rotation.z = (-.6 + Math.sin(t * 11) * .4) * e; }
   else if (k === 'seis') { const e = pulso(t, 0, .3, 2.6, 3); seisSiete(f, e, t); }
   else if (k === 'baila') { const e = pulso(t, 0, .3, 3.6, 4), o = Math.sin(t * 8); u.c.rotation.z += o * .13 * e; f.position.y += Math.abs(o) * .06 * e; m(h0, -1.2 - o * .8, e); m(h1, -1.2 + o * .8, e); m(q0, -1.1, e); m(q1, -1.1, e); }
+  else if (k === 'pedo') { const e = pulso(t, 0, .4, 1.5, 2.2); u.c.rotation.x += .4 * e; u.c.rotation.z += .16 * e; u.p1.rotation.x -= .5 * pulso(t, .3, .6, 1.2, 1.6); m(h1, -.9, e); m(q1, -1.6, e); if (t > .7 && t < 1.4 && Math.random() < dt * 26) suelta(f, 'nube', azar(.15), .85, -.25, azar(.5), .15, -.7 - Math.random() * .4); }
+  else if (k === 'llora') { const e = pulso(t, 0, .4, 3, 3.6); for (const h of [h0, h1]) m(h, -1.75, e); for (const q of [q0, q1]) m(q, -1.15, e); u.c.rotation.x += (.18 + Math.sin(t * 20) * .035) * e; if (t > .3 && t < 3.1 && Math.random() < dt * 40) { const s = Math.random() < .5 ? 1 : -1; suelta(f, 'lagrima', s * .1, 1.66, .26, s * (.25 + Math.random() * .35), .9, .45); } }
+  else if (k === 'beso') { const e = pulso(t, 0, .3, 1.7, 2.3), o = tramo(t, .7, .95); m(h1, -1.35, e); m(q1, -1.75 + 1.65 * o, e); u.c.rotation.x += .12 * pulso(t, .6, .8, 1, 1.4); if (t > .8 && t < 1.7 && Math.random() < dt * 12) suelta(f, 'corazon', azar(.12), 1.55, .5, azar(.4), .25, 1.3 + Math.random() * .5); }
+  else if (k === 'muerto') { const e = pulso(t, .3, .75, 3.3, 3.9); f.rotation.x = -1.5 * e; f.position.y += .17 * e; m(h0, -.2, e); m(h1, -.2, e); h0.rotation.z += .9 * e; h1.rotation.z -= .9 * e; if (t < .5) m(h1, -1.5, pulso(t, 0, .1, .3, .5)); }
+  else if (k === 'risa') { const e = pulso(t, 0, .3, 2.7, 3.2); m(h1, -1.45, e); m(q1, -.05, e); m(h0, -.45, e); m(q0, -1.6, e); q0.rotation.y = -.6 * e; u.c.rotation.x += (-.12 + Math.sin(t * 19) * .07) * e; }
+  else if (k === 'gallina') { const e = pulso(t, 0, .3, 3.6, 4), o = Math.sin(t * 13); h0.rotation.z += (.75 + o * .4) * e; h1.rotation.z -= (.75 + o * .4) * e; m(q0, -2.3, e); m(q1, -2.3, e); u.c.rotation.x += (.18 + Math.sin(t * 6.5) * .16) * e; f.position.y += Math.abs(Math.sin(t * 6.5)) * .07 * e; }
+  else if (k === 'mangas') { const e = pulso(t, 0, .22, 1.7, 2.2), o = tramo(t, .35, .5); m(h1, -1.15, e); m(q1, -.5 - 1.5 * o, e); m(h0, -1.05, e); h0.rotation.z -= .75 * e; m(q0, -.75, e); u.c.rotation.x += .1 * pulso(t, .35, .5, .7, .9); }
+  else if (k === 'billetes') { const e = pulso(t, 0, .3, 3.6, 4), o = Math.sin(t * 12); m(h0, -1.3, e); m(h1, -1.3, e); m(q0, -1 + o * .5, e); m(q1, -1 - o * .5, e); if (t > .3 && t < 3.5 && Math.random() < dt * 24) suelta(f, 'billete', azar(.4), 1.6, .5, azar(1.6), 1.9 + Math.random(), .8 + Math.random() * 1.4); }
+  else if (k === 'bofeton') { const e = pulso(t, 0, .15, .65, .95), o = tramo(t, .2, .42); m(h1, -1.45, e); m(q1, -.1, e); h1.rotation.y = (-1.1 + 2 * o) * e; u.c.rotation.y = (-.35 + .7 * o) * e; }
   else if (k === 'golpe') { const e = pulso(t, 0, .1, .25, .7); u.c.rotation.x -= .32 * e; m(h0, -.9, e); m(h1, -.9, e); }
   else if (vaso >= 0) { const e = pulso(t, 0, .4, 8.4, 9), b = sorbo(t); m(h1, -.3 - 1.05 * b, e); m(q1, -1.35 - .3 * b, e); u.copa.visible = t > .25; }
 }
-function misManos(a) { // en primera persona
-  if (a == null) return; if (!H.mano || H.mano.userData.a !== a) { if (H.mano) cam.remove(H.mano); H.mano = manos(a); cam.add(H.mano); }
-  if (!H.yo || H.yo.userData.av !== a) { if (H.yo) { S.remove(H.yo); H.yo.userData.s.material.dispose(); } H.yo = figura(a); H.yo.userData.av = a; H.yo.visible = false; S.add(H.yo); }
+function misManos(p) { // en primera persona
+  if (!p) return; const a = p.a + (p.sk || ''); if (!H.mano || H.mano.userData.a !== a) { if (H.mano) cam.remove(H.mano); H.mano = manos(p.a, p.sk); H.mano.userData.a = a; cam.add(H.mano); }
+  if (!H.yo || H.yo.userData.av !== a) { if (H.yo) { S.remove(H.yo); H.yo.userData.s.material.dispose(); } H.yo = figura(p.a, p.sk); H.yo.userData.av = a; H.yo.visible = false; S.add(H.yo); }
   const [i, d] = H.mano.userData.b, u = H.mano.userData, g = gesto(datos.yo), k = g && g.k, t = g ? g.t : 0, vaso = k && k.startsWith('bebe') ? +k[4] : -1;
-  if (u.v !== vaso) { if (u.copa) d.remove(u.copa); u.copa = null; if (vaso >= 0) d.add(u.copa = copa(vaso)); u.v = vaso; } i.visible = k === 'empuja'; d.visible = k === 'empuja' || k === 'toca' || vaso >= 0;
+  if (u.v !== vaso) { if (u.copa) d.remove(u.copa); u.copa = null; if (vaso >= 0) d.add(u.copa = copa(vaso)); u.v = vaso; } i.visible = k === 'empuja'; d.visible = k === 'empuja' || k === 'toca' || k === 'bofeton' || vaso >= 0;
   if (k === 'empuja') { const e = pulso(t, 0, .12, .3, .6); for (const [m, s] of [[i, 1], [d, -1]]) { m.position.set(s * .15, -.42 + .2 * e, .05 + .3 * e); m.rotation.set(-1.5, 0, 0); } }
   else if (k === 'toca') { const e = pulso(t, 0, .2, .65, .9); d.position.set(-.13, -.42 + .22 * e + Math.sin(t * 22) * .015, .05 + .32 * e); d.rotation.set(-1.45, 0, 0); }
+  else if (k === 'bofeton') { const e = pulso(t, 0, .15, .65, .95), o = tramo(t, .2, .42); d.position.set(-.42 + .7 * o, -.42 + .26 * e, .1 + .22 * e); d.rotation.set(-1.45, 0, -.7 + 1.2 * o); }
   else if (vaso >= 0) { const e = pulso(t, 0, .4, 8.4, 9), b = sorbo(t); d.position.set(-.17 + .12 * b, -.62 + .34 * e + .1 * b, .16 - .06 * b); d.rotation.set(-1.45 - .5 * b, 0, 0); }
 }
 const unidad = (x, z) => { const d = Math.hypot(x, z); return d > .01 ? [x / d, z / d] : [0, 1]; };
 function recibe(de, k, a, dx, dz) { // de hace k a la persona a. El empujón solo me mueve a mí o a los bots: cada móvil manda en su sitio
-  haceGesto(de, k); if ((k !== 'empuja' && k !== 'toca') || !a) return; if (reloj - (ultimoToque.get(de) ?? -9) < .5) return; ultimoToque.set(de, reloj);
+  haceGesto(de, k); if (de !== datos.yo) { const r = gente.get(de), d = r ? Math.hypot(r.x - yo.x, r.z - yo.z) : 99; if (d < 9) API.alOir(k, de, d); } if (!A_OTRO.includes(k) || !a) return; if (reloj - (ultimoToque.get(de) ?? -9) < .5) return; ultimoToque.set(de, reloj);
   const P = datos.P.find(p => p.id === a), o = gente.get(a); if (!P) return; [dx, dz] = unidad(+dx || 0, +dz || 0);
-  if (a === datos.yo) { const r = gente.get(de); if (!r || Math.hypot(r.x - yo.x, r.z - yo.z) > 3.5) return; if (k === 'empuja') { yo.tumbo = reloj; if (!yo.silla) { yo.ex = dx * 6.5; yo.ez = dz * 6.5; yo.ruta = null; } haceGesto(a, 'golpe'); } API.alRecibir(de, k); return; }
-  if (k === 'empuja') { haceGesto(a, 'golpe'); if (o && P.b && !datos.cita) { o.ex = dx * 6.5; o.ez = dz * 6.5; } } if (P.b) API.alBot(a, k);
+  if (a === datos.yo) { const r = gente.get(de); if (!r || Math.hypot(r.x - yo.x, r.z - yo.z) > 3.5) return; if (k !== 'toca') { const z = k === 'empuja' ? 6.5 : 3; yo.tumbo = reloj; if (!yo.silla) { yo.ex = dx * z; yo.ez = dz * z; yo.ruta = null; } haceGesto(a, 'golpe'); } API.alRecibir(de, k); return; }
+  if (k !== 'toca') { haceGesto(a, 'golpe'); if (o && P.b && !datos.cita) { const z = k === 'empuja' ? 6.5 : 3; o.ex = dx * z; o.ez = dz * z; } } if (P.b) API.alBot(a, k);
 }
 
 /* ---------- moverse ---------- */
@@ -151,8 +176,8 @@ function otros(dt) {
   const vistos = new Set();
   datos.P.forEach((p, i) => {
     if (p.id === datos.yo) return; vistos.add(p.id);
-    let o = gente.get(p.id); if (o && o.av !== p.a) { quita(p.id, o); o = null; }
-    if (!o) { o = { f: figura(p.a), c: cartel(), av: p.a, x: (i - 1.5) * .9, z: 8.2, g: 0, paso: 0 }; const r = remotos.get(p.id); if (p.b) [o.x, o.z] = BARRA[i]; else if (r) [o.x, o.z, o.g] = r; S.add(o.f, o.c); gente.set(p.id, o); }
+    let o = gente.get(p.id); if (o && o.av !== p.a + (p.sk || '')) { quita(p.id, o); o = null; }
+    if (!o) { o = { f: figura(p.a, p.sk), c: cartel(), av: p.a + (p.sk || ''), x: (i - 1.5) * .9, z: 8.2, g: 0, paso: 0 }; const r = remotos.get(p.id); if (p.b) [o.x, o.z] = BARRA[i]; else if (r) [o.x, o.z, o.g] = r; S.add(o.f, o.c); gente.set(p.id, o); }
     const k = p.b ? datos.cita : p.t; let a, b, g;
     if (k) { const m = MESAS[k]; [a, b] = sitio(k, i); g = rumbo(a, b, m.x + m.mira[0], m.z + m.mira[2]); }
     else if (p.b) { [a, b] = BARRA[i]; g = Math.sin(reloj * .13 + i * 2) * .8 + Math.PI; } else [a, b, g] = remotos.get(p.id) || [(i - 1.5) * .95, 3.9, 0];
@@ -160,7 +185,7 @@ function otros(dt) {
     let dx = a - o.x, dz = b - o.z, d = Math.hypot(dx, dz); if (d > 9 && !p.b) { o.x = a; o.z = b; d = 0; }
     const n = Math.min(d, Math.max(p.b ? 2.6 : 2.9, p.b ? 0 : d * 5) * dt); if (d > .001) { o.x += dx / d * n; o.z += dz / d * n; }
     const v = dt ? Math.min(1, n / dt / 2.4) : 0; o.g += giro(((k || p.b) && d > .35 ? rumbo(0, 0, dx, dz) : g) - o.g) * suave(8, dt); o.paso += v * dt * 9;
-    o.f.position.x = o.x; o.f.position.z = o.z; o.f.rotation.y = o.g + Math.PI; pose(o.f, k && !MESAS[k].pie && d < .4, o.paso, v, dt); brazos(o.f, p.id, o.paso, v);
+    o.f.position.x = o.x; o.f.position.z = o.z; o.f.rotation.y = o.g + Math.PI; pose(o.f, k && !MESAS[k].pie && d < .4, o.paso, v, dt); brazos(o.f, p.id, o.paso, v, dt);
     o.f.visible = !p.aus && Math.hypot(o.x - cam.position.x, o.z - cam.position.z) > .5; o.c.visible = o.f.visible; const e = Math.max(.85, Math.min(2.1, Math.hypot(o.x - cam.position.x, o.z - cam.position.z) * .24)); o.c.scale.set(1.1 * e, .4125 * e, 1); o.c.position.set(o.x, 2.18 + e * .12 + o.f.position.y, o.z); rotula(o.c, p.n, p.pie, p.col, p.bub);
   });
   for (const [id, o] of gente) if (!vistos.has(id)) quita(id, o);
@@ -216,7 +241,11 @@ function fotograma(t) {
   const k = suave(yo.silla ? 6 : 30, dt); yo.y += ((yo.silla && !MESAS[yo.silla].pie ? SENTADO : OJOS) - yo.y) * suave(4.5, dt); yo.llega = Math.min(2.6, (yo.llega || 0) + (calma.matches ? 9 : dt)); if (yo.llega < 2.6 && !yo.ruta && !yo.silla) yo.cg = yo.g + giro(rumbo(yo.x, yo.z, 0, 8.2) - yo.g + .001) * (1 - tramo(yo.llega, 1.3, 2.6)); else yo.cg += giro(yo.g - yo.cg) * k; // al entrar, saludan los de la puerta
   yo.cp += (yo.p - yo.cp) * k;
   cam.position.set(yo.x, yo.y + (calma.matches ? 0 : Math.abs(Math.cos(yo.paso)) * .028 * v), yo.z); const mt = reloj - (yo.mareo ?? -99), tb = reloj - (yo.tumbo ?? -99), ba = calma.matches ? 0 : 1; cam.rotation.set(yo.cp + ba * pulso(tb, 0, .08, .15, .6) * .16, yo.cg, ba * (pulso(mt, 0, 1.5, 7, 9) * Math.sin(reloj * 1.7) * .09 + pulso(tb, 0, .08, .2, .8) * .1)); otros(dt);
-  const mio = datos.P.find(p => p.id === datos.yo); misManos(mio && mio.a); if (H.yo) { H.yo.position.x = yo.x; H.yo.position.z = yo.z; H.yo.rotation.y = yo.cg + Math.PI; pose(H.yo, yo.silla && !MESAS[yo.silla].pie, yo.paso, v, dt); brazos(H.yo, datos.yo, yo.paso, v); }
+  const mio = datos.P.find(p => p.id === datos.yo); misManos(mio); if (H.yo) { H.yo.position.x = yo.x; H.yo.position.z = yo.z; H.yo.rotation.y = yo.cg + Math.PI; pose(H.yo, yo.silla && !MESAS[yo.silla].pie, yo.paso, v, dt); brazos(H.yo, datos.yo, yo.paso, v, dt);
+    const g = gesto(datos.yo), ver = g && teatro(g.k) && yo.lugar !== 'espejo' && v < .15 && !yo.silla; if (g && teatro(g.k) && v > .5) gestos.delete(datos.yo); // para verse, la cámara se pone delante; andar lo corta
+    yo.fuera = (yo.fuera || 0) + ((ver ? 1 : 0) - (yo.fuera || 0)) * suave(ver ? 7 : 12, dt); H.yo.visible = yo.fuera > .3; if (yo.fuera > .02) { const fx = -Math.sin(yo.cg), fz = -Math.cos(yo.cg), q = { x: yo.x + fx * 2.5, z: yo.z + fz * 2.5 }; muebles(q); const s = Math.hypot(q.x - yo.x, q.z - yo.z) > 1.5 ? 1 : -1; if (s < 0) { q.x = yo.x - fx * 2.5; q.z = yo.z - fz * 2.5; muebles(q); }
+      if (yo.fuera > .3) { cam.position.set(q.x, 1.62, q.z); cam.rotation.set(-.12, rumbo(q.x, q.z, yo.x, yo.z), 0); } } H.mano.visible = yo.fuera <= .3; }
+  vuelan(dt);
   H.espejo.visible = calidad > .55 && yo.x > 3.5 && Math.hypot(yo.x - HW, yo.z - ESPEJO.z) < 7;
   { let p = null, pd = 1.75; if (!yo.silla) for (const [id, o] of gente) { const dx = o.x - yo.x, dz = o.z - yo.z, d = Math.hypot(dx, dz); if (o.f.visible && d < pd && (-Math.sin(yo.g) * dx - Math.cos(yo.g) * dz) / d > .45) { pd = d; p = id; } }
     const s = yo.silla ? null : yo.z < -5 && Math.abs(yo.x) < 3.9 ? 'bar' : yo.x > 7.4 && Math.abs(yo.z - ESPEJO.z) < 1.7 ? 'espejo' : null; if (s === 'bar' && yo.lugar !== 'bar') { H.txt = VALE[0]; H.hasta = reloj + 4; } if (p !== yo.junto || s !== yo.lugar) { yo.junto = p; yo.lugar = s; API.alLado(p, s); }
@@ -233,21 +262,26 @@ function fotograma(t) {
 
 const nada = () => {};
 const API = window.Mundo = {
-  alMover: nada, alSentar: nada, alLevantar: nada, alTocar: nada, alAcercarse: nada, alPisar: nada, alFallar: nada, alLado: nada, alGesto: nada, alRecibir: nada, alBot: nada,
+  alMover: nada, alSentar: nada, alLevantar: nada, alTocar: nada, alAcercarse: nada, alPisar: nada, alFallar: nada, alLado: nada, alGesto: nada, alRecibir: nada, alOir: nada, alBot: nada,
   listo: () => listo, monta(el) { monta(el); requestAnimationFrame(fotograma); }, datos(d) { datos = d; }, yo, info: () => R.info.render, vistos: () => [...remotos.values()], donde: id => { const o = gente.get(id); return o && [o.x, o.z]; },
   ver(v) { if (v === visible) return; visible = v; palo.id = mira.id = null; palo.dx = palo.dy = 0; document.getElementById('palo').hidden = true; for (const k in tecla) tecla[k] = 0; },
   escena(V, t = 0) { // V: avatares de los arruinados, o null para volver
-    if (!V) return acaba(); if (esc || !listo) return; esc = { V, t, f: V.map(figura), m: V.map(figura), l: cartel() };
+    if (!V) return acaba(); if (esc || !listo) return; esc = { V, t, f: V.map(v => figura(...v)), m: V.map(v => figura(...v)), l: cartel() };
     for (const f of esc.f) { f.rotation.order = 'YXZ'; S.add(f); } for (const m of esc.m) { m.traverse(o => { if (o.isMesh && o !== m.userData.s) o.material = MAT.alma; }); m.visible = false; S.add(m); }
     rotula(esc.l, 'Tung Tung Tung Sahur', '', '', 'Nada personal'); S.add(esc.l);
   },
   remoto(id, m) { if (typeof id === 'string' && m.length === 3) remotos.set(id, [Math.max(-HW, Math.min(HW, m[0])), Math.max(-HD, Math.min(HD, m[1])), m[2]]); },
   hace(k, a) { // este jugador hace un gesto; a: a quién
-    if (!(k in DURA) || k === 'golpe' || !listo) return false; const o = a && gente.get(a), toque = k === 'empuja' || k === 'toca'; if (toque && (!o || reloj - (yo.toque ?? -9) < .7)) return false;
+    if (!(k in DURA) || k === 'golpe' || !listo) return false; const o = a && gente.get(a), toque = A_OTRO.includes(k); if (toque && (!o || reloj - (yo.toque ?? -9) < .7)) return false;
     let d = [0, 0]; if (toque) { yo.toque = reloj; d = unidad(o.x - yo.x, o.z - yo.z).map(x => Math.round(x * 100) / 100); }
     if (k.startsWith('bebe')) { H.txt = VALE[+k[4] + 1]; H.hasta = reloj + 4; if (k === 'bebe3') yo.mareo = reloj + 3.5; } recibe(datos.yo, k, a || '', ...d); API.alGesto([k, a || '', ...d]); return true;
   },
   gesto(de, m) { if (listo && visible && Array.isArray(m) && Object.hasOwn(DURA, m[0]) && m[0] !== 'golpe' && gente.has(de)) recibe(de, m[0], String(m[1] || ''), m[2], m[3]); },
+  retrato(a, sk) { // foto de cuerpo entero para la tienda
+    if (!listo) return ''; const w = 132, h = 176, r = R.getPixelRatio(); if (!H.foto) { const e = H.foto = new T.Scene(); e.background = new T.Color(0x14281f); e.environment = S.environment; e.environmentIntensity = .7; e.add(new T.HemisphereLight(0xffe6c8, 0x3a2010, 2.2)); const l = new T.DirectionalLight(0xffd8a8, 2.4); l.position.set(1.5, 3, 3); e.add(l); H.lente = new T.PerspectiveCamera(30, w / h, .1, 20); H.lente.position.set(0, 1.25, 4.1); H.lente.lookAt(0, 1.02, 0); }
+    const f = figura(a, sk); f.rotation.y = .35; f.userData.b.forEach(([, q]) => q.rotation.x = -.45); H.foto.add(f); R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true); R.render(H.foto, H.lente);
+    const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; c.getContext('2d').drawImage(lienzo, 0, lienzo.height - h * r, w * r, h * r, 0, 0, w * 2, h * 2); R.setScissorTest(false); mide(); if (visible) R.render(S, cam); H.foto.remove(f); f.userData.s.material.dispose(); return c.toDataURL('image/webp', .85);
+  },
   sitio(k) { const s = SITIOS[k]; if (!s || yo.silla) return; const P = s.p.slice(); if (k === 'bar') P.unshift([0, yo.z]); else if (yo.x > 7.4 && Math.abs(yo.z) < 2.6) P.splice(0, 2); else P.unshift([0, yo.z]); yo.ruta = { k, p: P.map(q => q.slice()) }; yo.atasco = 0; yo.vira = null; },
   ir(k) { // por el pasillo central, que está siempre libre
     if (yo.silla === k) return; const m = MESAS[k], z = m.z + m.llega, P = []; if (yo.x * m.x < 0 || Math.abs(yo.z - z) > .6) P.push([0, yo.z], [0, z]); P.push([m.x, z]); yo.ruta = { k, p: P }; yo.atasco = 0;

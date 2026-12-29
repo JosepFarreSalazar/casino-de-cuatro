@@ -11,6 +11,8 @@ Es passeja en primera persona per un club dels anys 30 i es veu els altres. Quan
 - Els policies 6 i 7 custodien la porta i fan el gest «6-7» quan t'hi acostes.
 
 - Al saló es pot demanar a la barra (begudes sense alcohol), empènyer i tocar els altres, i fer gestos davant del mirall. Els gestos van per `room.move(['empuja', id, dx, dz])`; cada mòbil només es mou a si mateix (i als bots).
+- **Punts** (a part de les fitxes): per jugar, guanyar i quedar amunt (`gana` a `app.js`). Compren skins i animacions a la botiga. Punts i compres es guarden al mòbil (`localStorage`); la skin posada viatja a `G.P[i].sk`.
+- To de les animacions: gamberro i descarat, mai sexual.
 
 ## Arquitectura
 HTML, CSS i JS estàtics, sense compilació ni servidor propi.
@@ -23,6 +25,7 @@ HTML, CSS i JS estàtics, sense compilació ni servidor propi.
 | `mundo.js` | 3D: comandaments, càmera, moviment i personatges |
 | `salon.js` | 3D: textures, decorat, taules i models (tot fet amb codi) |
 | `lib/espejo.js` | Reflector de Three.js (mirall real; només s'activa a prop) |
+| `tienda.js` | Punts, preus i compres |
 | `musica.js` | Jazz de fons amb Web Audio |
 | `test/motor.mjs` | Regles, sense xarxa |
 | `test/salas.mjs` | 4 mòbils simulats (Playwright). `LOCAL=1`: servidors locals i avaries. `PLANO=1`: sense 3D (així corre a GitHub) |

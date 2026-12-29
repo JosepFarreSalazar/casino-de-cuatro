@@ -23,9 +23,10 @@
   const mult = ms => Math.exp(GROW * Math.max(0, ms) / 1000);
 
   const fresh = () => ({ v: 1, ep: 0, rev: 0, ph: 'lobby', P: [], len: 6, ack: {}, blk: 0, sub: 0, dl: 0, t0: 0, now: 0 });
+  const SK = ['', 'preso', 'rosa', 'calzones', 'leopardo', 'flamenca', 'gallina', 'oro', 'sahur']; // ropa; solo adorno
   const mkBot = G => {
     const b = BOTS.find(([n]) => !G.P.some(p => p.n === n)) || BOTS[0];
-    return { id: 'bot-' + u32().toString(36), n: b[0], a: b[1], ch: START, d: 0, b: 1, mx: 0, bs: START };
+    return { id: 'bot-' + u32().toString(36), n: b[0], a: b[1], ch: START, d: 0, b: 1, mx: 0, bs: START, sk: rnd(3) ? '' : SK[1 + rnd(4)] };
   };
   const pay = (G, i, w) => { const p = G.P[i]; if (w > p.mx) p.mx = w; };
 
@@ -381,7 +382,7 @@
       if (me) { me.n = n; me.a = av; return true; }
       if (G.P.length < SEATS) { G.P.push({ id: pid, n, a: av, ch: START, d: 0, b: 0, mx: 0, bs: START }); return true; }
       const b = G.P.find(p => p.b); if (!b) return false;
-      Object.assign(b, { id: pid, n, a: av, b: 0, t: '' }); return true; // hereda la silla y las fichas del bot
+      Object.assign(b, { id: pid, n, a: av, b: 0, t: '', sk: '' }); return true; // hereda la silla y las fichas del bot
     }
     if (a.t === 'reset') { // corta la partida y vacía las sillas de bots y ausentes; desde fuera, solo si no queda nadie de verdad
       if (!me && G.P.some((p, k) => !p.b && !away(k))) return false;
@@ -389,9 +390,10 @@
     }
     if (!me) return false;
     switch (a.t) {
-      case 'leave': if (G.ph === 'lobby') G.P.splice(i, 1); else { const b = mkBot(G); Object.assign(me, { id: b.id, n: b.n, a: b.a, b: 1, t: '' }); } return true;
+      case 'leave': if (G.ph === 'lobby') G.P.splice(i, 1); else { const b = mkBot(G); Object.assign(me, { id: b.id, n: b.n, a: b.a, b: 1, t: '', sk: b.sk }); } return true;
       case 'bot': if (G.ph !== 'lobby' || G.P.length >= SEATS) return false; G.P.push(mkBot(G)); return true;
       case 'kick': { const k = seat(G, a.id); if (G.ph !== 'lobby' || k < 0 || !(G.P[k].b || away(k))) return false; G.P.splice(k, 1); return true; }
+      case 'sk': if (!SK.includes(a.v) || (me.sk || '') === a.v) return false; me.sk = a.v; return true;
       case 'len': if (G.ph !== 'lobby' || ![4, 6, 8].includes(a.v)) return false; G.len = a.v; return true;
       case 'sit': if (!['lobby', 'pick'].includes(G.ph) || !open(G).includes(a.v) || me.t === a.v) return false; me.t = a.v; return true;
       case 'up': if (!['lobby', 'pick'].includes(G.ph) || !me.t) return false; me.t = ''; return true;
