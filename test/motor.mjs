@@ -12,6 +12,8 @@ const mesa = (h, bots) => { const G = C.fresh(); for (let i = 0; i < h; i++) C.a
 { const G = mesa(2, 1); let t = 1000; sit(G, 0, 'ru', t); sit(G, 1, 'ru', t); t = corre(G, t, 6000); G.P[1].ch = 0; let n = 0; while (G.ph === 'play' && n++ < 2000) t = corre(G, t, 100);
   ok(G.ph === 'ajuste' && G.v.join() === '1' && G.P[1].ch === C.LOAN && G.P[1].d === C.LOAN, 'a cero: visita de Tung Tung Tung Sahur y préstamo'); const s = G.sub; t = corre(G, t, 12000); ok(G.ph === 'ajuste', 'nadie pierde turno mientras tanto'); corre(G, t, 700); ok(G.ph === 'play' && G.sub === s && G.s.k === 'bet', 'y la partida sigue'); }
 { const G = mesa(1, 0); ok(C.apply(G, 'h0', { t: 'sk', v: 'oro' }, 0, no) && G.P[0].sk === 'oro' && !C.apply(G, 'h0', { t: 'sk', v: '<x>' }, 0, no), 'la skin viaja y solo valen las de la tienda'); }
+{ const G = mesa(1, 0), a = v => C.apply(G, 'h0', { t: 'cam', v }, 0, no); ok(a(400) && G.P[0].ch === 600 && G.P[0].cj === 400 && !a(501) && !a(-5) && a(500) && !a(1) && G.P[0].ch === 100, 'cambiar fichas en el salón deja siempre 100');
+  G.ph = 'pick'; G.P[0].ch = 900; G.P[0].d = 300; ok(C.canje(G, 0) === 500 && a(500) && G.P[0].ch === 400, 'lo prestado no se cambia'); G.ph = 'play'; ok(!a(10), 'en plena partida no se cambia'); }
 let mal = 0;
 for (let k = 0; k < 40; k++) { const G = mesa(1, 3); G.len = 4; let t = 1000, n = 0, last = '', roto = false;
   while (G.ph !== 'end' && n++ < 60000) {

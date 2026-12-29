@@ -28,6 +28,8 @@
     const b = BOTS.find(([n]) => !G.P.some(p => p.n === n)) || BOTS[0];
     return { id: 'bot-' + u32().toString(36), n: b[0], a: b[1], ch: START, d: 0, b: 1, mx: 0, bs: START, sk: rnd(3) ? '' : SK[1 + rnd(4)] };
   };
+  /* fichas que se pueden cambiar por puntos: solo entre juegos y dejando siempre 100 */
+  const canje = (G, i) => { const p = G.P[i]; return !p || (G.ph !== 'lobby' && G.ph !== 'pick') ? 0 : Math.max(0, (G.ph === 'lobby' ? START - (p.cam || 0) : net(p)) - 100); };
   const pay = (G, i, w) => { const p = G.P[i]; if (w > p.mx) p.mx = w; };
 
   /* ---------- partida ---------- */
@@ -48,7 +50,7 @@
     }
     if (!g || now < G.dl) return false;
     if (G.ph === 'lobby') {
-      G.P.forEach(p => Object.assign(p, { ch: START, d: 0, mx: 0, bs: START }));
+      G.P.forEach(p => Object.assign(p, { ch: START - (p.cam || 0), d: 0, mx: 0, bs: START - (p.cam || 0), cam: 0 }));
       G.mid = 'p' + now.toString(36) + u32().toString(36); G.blk = 1; delete G.last; delete G.bt;
     }
     stand(G); startBlock(G, g, now); return true;
@@ -393,6 +395,7 @@
       case 'leave': if (G.ph === 'lobby') G.P.splice(i, 1); else { const b = mkBot(G); Object.assign(me, { id: b.id, n: b.n, a: b.a, b: 1, t: '', sk: b.sk }); } return true;
       case 'bot': if (G.ph !== 'lobby' || G.P.length >= SEATS) return false; G.P.push(mkBot(G)); return true;
       case 'kick': { const k = seat(G, a.id); if (G.ph !== 'lobby' || k < 0 || !(G.P[k].b || away(k))) return false; G.P.splice(k, 1); return true; }
+      case 'cam': { const v = int(a.v), i = G.P.indexOf(me); if (v < 1 || v > canje(G, i)) return false; if (G.ph === 'lobby') { me.cam = (me.cam || 0) + v; me.ch = START - me.cam; } else me.ch -= v; me.cj = (me.cj || 0) + v; return true; } // cj: total cambiado, para que su móvil sume los puntos
       case 'sk': if (!SK.includes(a.v) || (me.sk || '') === a.v) return false; me.sk = a.v; return true;
       case 'len': if (G.ph !== 'lobby' || ![4, 6, 8].includes(a.v)) return false; G.len = a.v; return true;
       case 'sit': if (!['lobby', 'pick'].includes(G.ph) || !open(G).includes(a.v) || me.t === a.v) return false; me.t = a.v; return true;
@@ -416,5 +419,5 @@
     if (G.ph !== 'play') return false;
     return ({ ru: ruTick, bj: bjTick, cr: crTick, pk: pkTick })[G.game](G, now, away);
   }
-  root.Casino = { GAMES, START, LOAN, MIN, SEATS, RED, HN, fresh, apply, tick, open, seat, net, mult, bjVal, bjCan, best, pot, live, ruPay, clean, eval5 };
+  root.Casino = { GAMES, START, LOAN, MIN, SEATS, RED, HN, fresh, apply, tick, open, seat, net, canje, mult, bjVal, bjCan, best, pot, live, ruPay, clean, eval5 };
 })(typeof window === 'undefined' ? globalThis : window);
