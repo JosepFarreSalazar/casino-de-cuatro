@@ -266,8 +266,7 @@ function guardias(dt) {
 }
 function show(dt) { // el Payaso 67: 130 pulsos por minuto, igual que su música
   const [fx, fz] = ANEXO.foco, d = Math.hypot(yo.x - fx, yo.z - fz), dp = yo.x < -HW ? d : 7 + Math.hypot(yo.x + HW, yo.z - 4.9), q = Math.ceil(Math.max(0, Math.min(1, 1 - (dp - 3.6) / 7.4)) ** 1.4 * 20) / 20; // desde el salón, el sonido sale por la puerta
-  if (q !== yo.oye) { yo.oye = q; API.alCirco(q); } if (d > 14 && !yo.lado) { H.seis.forEach(m => m.material.opacity = 0); return; }
-  if (yo.lado !== API.lado) { yo.lado = API.lado; if (yo.lado) cam.setViewOffset(innerWidth, innerHeight, -yo.lado, 0, innerWidth, innerHeight); else cam.clearViewOffset(); } // hueco para el reproductor
+  if (q !== yo.oye) { yo.oye = q; API.alCirco(q); } if (d > 14) { H.seis.forEach(m => m.material.opacity = 0); return; }
   const t = (API.compas ? API.compas() : reloj) * 130 / 60, f = H.payaso, u = f.userData, [[h0, q0], [h1, q1]] = u.b, b = t % 32, golpe = Math.exp(-(t % 1) * 5), s = Math.sin(t * Math.PI), y0 = .46; let y = 0, x = fx, z = fz, g = Math.PI / 2, w = 0, n67 = 0;
   pose(f, false, 0, 0, dt); f.rotation.x = 0; u.c.rotation.y = 0; h0.rotation.set(-.2, 0, .2); h1.rotation.set(-.2, 0, -.2); q0.rotation.set(-.6, 0, 0); q1.rotation.set(-.6, 0, 0);
   if (b < 8 || (b >= 16 && b < 22)) { n67 = 1; seisSiete(f, 1, t * Math.PI / 7.5); u.c.rotation.z = s * .1; y = Math.abs(s) * .05; } // el seis siete

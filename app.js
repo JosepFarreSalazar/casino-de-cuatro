@@ -44,7 +44,7 @@ const TXT = { ru: 'Un pleno paga 35 a 1', bj: 'La familia contra la banca', cr: 
 /* ================= estado y red ================= */
 let G = C.fresh(), off = 0, solo = false, conn = 'wait', host = false, me = null;
 let room = null, acts = [], lastId = 0, soloG = null;
-const U = { anduvo: ls.get('anduvo') === '1', chip: 50, rb: [], prev: [], bet: 0, au: 0, raise: 0, rk: '', name: ls.get('name') || '', av: +(ls.get('av') ?? Math.floor(Math.random() * 6)), liga: Red.lee('liga', []), code: '', snd: ls.get('snd') !== '0', orig: ls.get('cancion') !== '0' };
+const U = { anduvo: ls.get('anduvo') === '1', chip: 50, rb: [], prev: [], bet: 0, au: 0, raise: 0, rk: '', name: ls.get('name') || '', av: +(ls.get('av') ?? Math.floor(Math.random() * 6)), liga: Red.lee('liga', []), code: '', snd: ls.get('snd') !== '0' };
 const born = Date.now(); let ready0 = 0, lastLoop = Date.now(), hb = 0, bubbles = {}, dirty = true, savedAt = 0, saving = false;
 const hostNow = () => Date.now() + (host || solo ? 0 : off);
 const mySeat = () => G.P.findIndex(p => p.id === me);
@@ -185,7 +185,7 @@ function abreSalon() {
       M.alOir = (k, de, d) => { if (!['empuja', 'toca', 'duelo'].includes(k) && !k.startsWith('bebe')) toque(k); const p = k === 'pedo' && d < 4 && G.P.find(q => q.id === de); if (p) flash('aviso', 'Huele a ' + esc(p.n), 2200); };
       M.alHielo = de => { const p = G.P.find(q => q.id === de); jaleo = Date.now() + 5000; flash('aviso', `${esc(p ? p.n : 'Alguien')} ha parado el tiempo`, 3000); };
       M.alCazar = q => { const p = G.P.find(x => x.id === q); if (p) { flash('aviso', `${esc(p.n)} ha pisado tu plátano`, 2600); da('platano', 25, 20); } }; M.alResbalar = de => { const p = G.P.find(x => x.id === de); toque('cae'); flash('aviso', de === me ? 'Has pisado tu propio plátano' : `Plátano de ${esc(p ? p.n : 'alguien')}`, 2400); };
-      M.alJuego = juego; M.alCirco = v => { circo = v; dirty = true; tele(); }; M.compas = () => (ac && Musica.compas && Musica.compas(ac)) ?? performance.now() / 1000;
+      M.alJuego = juego; M.alCirco = v => { circo = v; dirty = true; }; M.compas = () => (ac && Musica.compas && Musica.compas(ac)) ?? performance.now() / 1000;
       M.alBicho = k => { bicho = k; dirty = true; }; M.alSolo = k => toque(k);
       M.alBot = (id, k) => { const L = k === 'duelo' ? ['Prepárate, NPC', 'Llevo farmeando desde 2025', 'Mira y aprende'] : k === 'bofeton' ? ['¡Mi honor!', '¡Al amanecer, con pistolas!', '¡Ay!'] : k === 'empuja' ? ['¡Ahora voy yo!', '¡Mi traje!', 'Esta te la devuelvo', '¡Al suelo no!'] : ['¡Para, para!', '¡Ahí no!', 'Jijijí… digo, basta']; bubbles[id] = { i: Date.now(), t: L[Math.random() * L.length | 0], at: Date.now() }; dirty = true; };
       M.alAcercarse = k => { cerca = k; dirty = true; }; M.alPisar = () => { beep(82, .07, 'sine', .07); if (!U.anduvo) { U.anduvo = true; ls.set('anduvo', 1); dirty = true; } }; M.alFallar = lento => { salon = 'plano'; dirty = true; if (lento) dlg('<h2>Mejor sin paseo</h2><p>Este móvil va justo para el salón en 3D. Elige mesa en la pantalla y juega igual que los demás.</p><button class="btn" style="width:100%" data-a="close">Entendido</button>'); };
@@ -212,7 +212,7 @@ function paseo(i, my) {
   const nav = `<div class="nav" role="group" aria-label="Ir a una mesa">${Object.keys(C.GAMES).map(g => { const n = G.P.filter(p => p.t === g).length; return `<button data-a="ir" data-v="${g}" ${ab.includes(g) ? '' : 'disabled'}>${C.GAMES[g].n}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</div>`;
   const a = !pl && cerca && ab.includes(cerca) ? btn('sienta', 'Sentarme ' + IR[cerca], '', `style="width:100%" data-v="${cerca}"`) : '';
   const fila = (t, L) => `<div class="nav" role="group" aria-label="${t}" style="grid-template-columns:repeat(${L.length},minmax(0,1fr));margin:0 0 9px">${L.map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>`, q = !pl && G.P.find(p => p.id === junto);
-  const ex = pl ? '' : (platanos ? `<button class="btn alt" style="width:100%;margin-bottom:9px" data-a="tira">Tirar piel de plátano<small>${platanos === 1 ? 'Queda una' : 'Quedan ' + platanos}</small></button>` : '') + (q ? fila('Con ' + esc(q.n), [['empuja', 'Empujar'], ['toca', 'Cosquillas'], ['duelo', 'Duelo de aura'], ...(Tienda.tiene('g.bofeton') ? [['bofeton', 'Bofetón']] : [])]) : '') + (bicho && !Mundo.jugando() ? `<button class="btn alt" style="width:100%;margin-bottom:9px" data-a="habla" data-v="${bicho}">${Tienda.FAUNA[bicho][2]}${Tienda.album.includes(bicho) ? '' : '<small>Nuevo</small>'}</button>` : '') + (lugar === 'bar' ? `<div class="phr" role="group" aria-label="Pedir en la barra" style="margin:0 -14px 9px">${[['bebe4', 'Capuchino Assassino'], ['bebe5', 'Chupito 6-7'], ['bebe6', 'Agua de Ohio'], ['bebe7', 'Batido sigma'], ['bebe8', 'Zumo Patapim'], ['bebe3', 'Ponche dudoso']].map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>` : '') + (!pl && lugar === 'circo' ? `<button class="btn alt" style="width:100%;margin-bottom:9px" data-a="orig">${U.orig ? 'Quitar la canción de YouTube' : 'Poner la canción del vídeo'}</button>` : '') + (!pl && (U.gest || lugar === 'espejo' || lugar === 'circo') ? `<div class="phr" style="margin:0 -14px 9px">${[['sombrero', 'Sombrero'], ['saluda', 'Saludar'], ['seis', '6-7'], ['baila', 'Bailar'], ...Tienda.GESTOS.filter(g => g[0] !== 'bofeton' && Tienda.tiene('g.' + g[0]))].map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>` : '');
+  const ex = pl ? '' : (platanos ? `<button class="btn alt" style="width:100%;margin-bottom:9px" data-a="tira">Tirar piel de plátano<small>${platanos === 1 ? 'Queda una' : 'Quedan ' + platanos}</small></button>` : '') + (q ? fila('Con ' + esc(q.n), [['empuja', 'Empujar'], ['toca', 'Cosquillas'], ['duelo', 'Duelo de aura'], ...(Tienda.tiene('g.bofeton') ? [['bofeton', 'Bofetón']] : [])]) : '') + (bicho && !Mundo.jugando() ? `<button class="btn alt" style="width:100%;margin-bottom:9px" data-a="habla" data-v="${bicho}">${Tienda.FAUNA[bicho][2]}${Tienda.album.includes(bicho) ? '' : '<small>Nuevo</small>'}</button>` : '') + (lugar === 'bar' ? `<div class="phr" role="group" aria-label="Pedir en la barra" style="margin:0 -14px 9px">${[['bebe4', 'Capuchino Assassino'], ['bebe5', 'Chupito 6-7'], ['bebe6', 'Agua de Ohio'], ['bebe7', 'Batido sigma'], ['bebe8', 'Zumo Patapim'], ['bebe3', 'Ponche dudoso']].map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>` : '') + (!pl && (U.gest || lugar === 'espejo' || lugar === 'circo') ? `<div class="phr" style="margin:0 -14px 9px">${[['sombrero', 'Sombrero'], ['saluda', 'Saludar'], ['seis', '6-7'], ['baila', 'Bailar'], ...Tienda.GESTOS.filter(g => g[0] !== 'bofeton' && Tienda.tiene('g.' + g[0]))].map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>` : '');
   return [st, `${ex}${a || (ex ? '' : lob && G.P.length < 4 && !solo ? `<div class="row">${btn('invita', 'Invitar')}${btn('bot', 'Añadir bot', 'alt')}</div>` : `<p class="msg">${U.anduvo || pl ? 'Se juega donde os juntéis todos.' : 'Pulgar izquierdo para andar, derecho para mirar.'}</p>`)}${pl ? '<button class="tx" style="width:100%" data-a="tienda">Tienda</button>' : nav + `<div class="nav cin"><button data-a="sitio" data-v="bar">La barra</button><button data-a="sitio" data-v="espejo">Espejo</button><button data-a="sitio" data-v="circo">Payaso</button><button data-a="gest" aria-pressed="${!!U.gest}">Gestos</button><button data-a="tienda" class="ti">Tienda</button></div>`}`];
 }
 
@@ -271,23 +271,6 @@ function gana(i, s) {
 }
 /* fiesta brainrot al ganar: el jazz se calla y vuelve luego */
 let jaleo = 0; 
-/* la canción del vídeo, con el reproductor de YouTube a la vista: no copiamos nada, la pone quien la publicó */
-const CANCION = 'IdjOXRZ5Wmk'; let tv = null;
-const orden = (f, ...a) => { try { tv.w.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: a }), 'https://www.youtube-nocookie.com'); } catch {} };
-function tele() {
-  const cerca = U.orig && U.snd && andando() && salon === 'listo', si = cerca && circo > 0;
-  if (!si) { // al alejarse aguanta un momento, por si vuelve
-    if (!tv) return; if (cerca) { if (!tv.ido) { tv.ido = Date.now(); setTimeout(tele, 1600); } if (Date.now() - tv.ido < 1500) return; }
-    tv.d.remove(); tv = null; dirty = true; Mundo.lado = 0; return;
-  }
-  if (!tv) {
-    const d = document.createElement('div'); d.id = 'tele'; d.innerHTML = `<iframe title="Payaso 67 en YouTube" width="200" height="200" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${CANCION}?autoplay=1&playsinline=1&loop=1&playlist=${CANCION}&enablejsapi=1&rel=0&origin=${encodeURIComponent(location.origin)}"></iframe>`;
-    tv = { d, w: d.firstChild, on: 0, sono: 0, t: Date.now() }; setTimeout(() => { dirty = true; if (tv && !tv.sono && lugar === 'circo') flash('aviso', 'Dale al play para oír la canción', 3000); }, 5100); tv.w.addEventListener('load', () => { try { tv && tv.w.contentWindow.postMessage('{"event":"listening","id":1}', 'https://www.youtube-nocookie.com'); } catch {} }); document.body.append(d);
-  }
-  tv.ido = 0; Mundo.lado = lugar === 'circo' ? Math.max(0, Math.round(104 - Math.max(0, innerWidth - 420) / 2)) : 0;
-  const v = Math.max(4, Math.round(circo * 100)); if (tv.on && tv.v !== v) { tv.v = v; orden('setVolume', v); }
-}
-addEventListener('message', e => { if (!tv || e.source !== tv.w.contentWindow || e.origin !== 'https://www.youtube-nocookie.com') return; try { const m = JSON.parse(e.data), s = m.info && m.info.playerState; if (s != null) { const on = s === 1 ? 1 : s === 3 ? tv.on : 0; if (on) tv.sono = 1; if (on !== tv.on) { tv.on = on; tv.v = -1; dirty = true; tele(); } } } catch {} });
 const uno = L => { const q = bolsa.get(L.join()) || []; if (!q.length) q.push(...L.slice().sort(() => Math.random() - .5)); bolsa.set(L.join(), q); return q.pop(); }, bolsa = new Map(); // sin repetir hasta gastarlas todas
 function fiesta(seg) { if (!ac || !U.snd || !window.Musica || !Musica.fiesta) return; const p = G.P[mySeat()]; Musica.fiesta(ac, p && p.sk === 'sahur' ? 'tung' : uno(Musica.ESTILOS), seg, .3, .35); jaleo = Date.now() + seg * 1000; setTimeout(() => dirty = true, seg * 1000 + 60); }
 const calla = () => { if (ac && jaleo > Date.now() && Musica.calla) Musica.calla(ac); jaleo = 0; };
@@ -395,8 +378,8 @@ function render() {
   liga(); sounds(); if (my && (solo || conn === 'on')) ponRopa(); if (my && inG) despierto();
   if (U.rk !== rk()) { U.rk = rk(); if (U.rb.length) U.prev = U.rb; U.rb = s && G.game === 'ru' && s.b[i] ? copy(s.b[i]) : []; U.bet = my ? Math.min(my.ch, U.lb || 50) : 0; U.tn = 0; for (const k in seen) delete seen[k]; }
   const g = C.GAMES[G.game], pasea = andando(), aj = inG && G.ph === 'ajuste', viva = (pasea || aj) && salon === 'listo'; if ((pasea || aj) && !salon) abreSalon(); alSalon(i, viva); document.body.classList.toggle('paseo', viva); document.body.dataset.f = G.ph;
-  const cv = pasea && salon === 'listo' && U.snd ? circo : 0; tele();
-  if (ac && window.Musica) { Musica.toca(ac, !U.snd || (!my && !solo) || aj || cv > .3 || jaleo > Date.now() ? 0 : pasea ? cv ? .1 : .2 : .07); if (Musica.circo) Musica.circo(ac, jaleo > Date.now() || (tv && (tv.sono || Date.now() - tv.t < 5000)) ? 0 : cv); }
+  const cv = pasea && salon === 'listo' && U.snd ? circo : 0;
+  if (ac && window.Musica) { Musica.toca(ac, !U.snd || (!my && !solo) || aj || cv > .3 || jaleo > Date.now() ? 0 : pasea ? cv ? .1 : .2 : .07); if (Musica.circo) Musica.circo(ac, jaleo > Date.now() ? 0 : cv); }
   $('ttl').textContent = G.ph === 'play' && g ? `${g.n} ${G.sub}/${g.r}` : inG && G.ph !== 'end' ? `Juego ${G.blk} de ${G.len}` : pasea && !solo ? 'Sala ' + code : 'Casino de cuatro';
   $('quit').hidden = !my && !solo && conn !== 'on'; const gone = G.P.every((p, k) => p.b || away(k)); $('rst').hidden = !(solo || conn === 'on') || !G.P.length || (!my && !gone) || (!inG && !G.P.some((p, k) => p.b || away(k))); $('snd').setAttribute('aria-pressed', U.snd);
   const N = $('note'); N.hidden = !(solo || (conn === 'wait' && room && inG));
@@ -575,7 +558,6 @@ const ACT = {
   ir: v => { if (!C.open(G).includes(v)) return; if (salon === 'listo') Mundo.ir(v); else send({ t: 'sit', v }); }, sienta: v => send({ t: 'sit', v }), sitio: v => Mundo.sitio(v), gest: () => { U.gest = !U.gest; }, tienda: () => tienda(), secc: v => tienda(v),
   compra: v => { if (Tienda.compra(v)) { sfx.win(); if (v[0] === 's') { Tienda.viste(v.slice(2)); ponRopa(true); } else U.gest = true; } tienda(); }, viste: v => { Tienda.viste(v); ponRopa(true); tienda(); },
   prueba: v => { $('dlg').close(); ACT.hace(v); }, hace: v => { if (v === 'duelo' && duel) return; const con = junto; if (Mundo.hace(v, ['empuja', 'toca', 'bofeton', 'duelo'].includes(v) ? con : '')) { toque(v); if (v === 'duelo') duelo(con); } },
-  orig: () => { U.orig = !U.orig; ls.set('cancion', U.orig ? 1 : 0); tele(); },
   tira: () => { if (Mundo.tira()) { platanos--; toque('piel'); dirty = true; } },
   habla: v => { if (panel || duel) return; const [, L] = Tienda.FAUNA[v]; Mundo.habla(v); flash('aviso', uno(L), 2600); setTimeout(() => { if (andando()) TRATO[v](); }, v === 'bananini' ? 0 : 900); [0, .12, .24, .4].forEach(w => beep(260 + Math.random() * 380, .09, 'square', .05, w)); const g = Tienda.cromo(v); if (g) { sfx.win(); flash('puntos', Tienda.album.length > 5 ? `Los seis bichos: +${g} puntos` : `Bicho ${Tienda.album.length} de 6: +${g} puntos`, 2600); dirty = true; } }, up: () => send({ t: 'up' }),
   plano: () => { ls.set('plano', salon === 'plano' ? 0 : 1); location.reload(); },
