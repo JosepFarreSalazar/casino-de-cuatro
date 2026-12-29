@@ -10,6 +10,8 @@ Es passeja en primera persona per un club dels anys 30 i es veu els altres. Quan
 - Qui es queda a zero (menys de 20 fitxes): fase `ajuste` de 12,5 s. Venen Tung Tung Tung Sahur i els policies Seis i Siete, el maten, surt una esquela i el seu «cosí» segueix amb un préstec de 300, que es descompta al final.
 - Els policies 6 i 7 custodien la porta i fan el gest «6-7» quan t'hi acostes.
 
+- Al saló es pot demanar a la barra (begudes sense alcohol), empènyer i tocar els altres, i fer gestos davant del mirall. Els gestos van per `room.move(['empuja', id, dx, dz])`; cada mòbil només es mou a si mateix (i als bots).
+
 ## Arquitectura
 HTML, CSS i JS estàtics, sense compilació ni servidor propi.
 
@@ -20,6 +22,7 @@ HTML, CSS i JS estàtics, sense compilació ni servidor propi.
 | `app.js` | Estat, àrbitre, pantalles, efectes i so |
 | `mundo.js` | 3D: comandaments, càmera, moviment i personatges |
 | `salon.js` | 3D: textures, decorat, taules i models (tot fet amb codi) |
+| `lib/espejo.js` | Reflector de Three.js (mirall real; només s'activa a prop) |
 | `musica.js` | Jazz de fons amb Web Audio |
 | `test/motor.mjs` | Regles, sense xarxa |
 | `test/salas.mjs` | 4 mòbils simulats (Playwright). `LOCAL=1`: servidors locals i avaries. `PLANO=1`: sense 3D (així corre a GitHub) |

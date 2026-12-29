@@ -42,7 +42,7 @@ async function sala(code) {
     c.rx = Date.now(); if (buf.length < 30 || buf.length > 12000) return;
     let o; try { o = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12)))); } catch { return; } // no es de esta sala
     if (!o || typeof o.p !== 'string' || o.p === yo) return;
-    if (Array.isArray(o.m)) { const x = otros.get(o.p); if (!x || !(o.q > (x.q || 0)) || !o.m.every(Number.isFinite)) return; x.q = o.q; x.updatedAt = Date.now(); for (const f of alMover) f(x.presence.id, o.m); return; }
+    if (Array.isArray(o.m)) { const x = otros.get(o.p); if (!x || !(o.q > (x.q || 0)) || o.m.length > 6 || !o.m.every(v => Number.isFinite(v) || (typeof v === 'string' && v.length < 40))) return; x.q = o.q; x.updatedAt = Date.now(); for (const f of alMover) f(x.presence.id, o.m); return; }
     if (!Number.isFinite(o.s) || !o.d || typeof o.d !== 'object') return;
     const q = otros.get(o.p); if (q && o.s <= q.s) return; // repetido por otro servidor, o viejo
     if (!q && otros.size > 40) return;

@@ -1,7 +1,8 @@
 /* Pasear por el club en primera persona. No sabe de reglas ni de red: app.js le dice quién hay y en qué mesa está
    cada uno, y él avisa de por dónde camina este jugador y de cuándo quiere sentarse o levantarse. */
 import * as T from './lib/three.module.min.js';
-import { HW, HD, MESAS, MAT, H, V3, lz, tx, malla, figura, cartel, rotula, construye } from './salon.js';
+import { Reflector } from './lib/espejo.js';
+import { HW, HD, MESAS, ESPEJO, MAT, H, V3, lz, tx, malla, figura, copa, manos, cartel, rotula, construye } from './salon.js';
 
 const OJOS = 1.62, SENTADO = 1.3, calma = matchMedia('(prefers-reduced-motion:reduce)');
 const BARRA = [[-2.1, -6.1], [-.7, -6.1], [.7, -6.1], [2.1, -6.1]]; // donde esperan los bots
@@ -32,6 +33,9 @@ function monta(el) {
     const m = MESAS[k], c = letreros[k] = cartel(); c.position.set(m.x, 2.05, m.z); S.add(c);
     const a = aros[k] = malla(new T.PlaneGeometry(.9, .9), new T.MeshBasicMaterial({ map: aro, color: 0xd8b878, transparent: true, depthWrite: false }), [m.x, .02, m.z + m.llega], [-90, 0, 0]); a.renderOrder = 2;
   }
+  S.add(cam); H.dice = cartel(); S.add(H.dice); for (const [k, t, x, y, z] of [['bar', 'La barra', 0, 3.05, -7.6], ['espejo', 'Espejo', HW - .4, 3.1, ESPEJO.z]]) { const c = SITIOS[k].c = cartel(); c.position.set(x, y, z); rotula(c, t, '', '', ''); S.add(c); }
+  const es = H.espejo = new Reflector(new T.PlaneGeometry(1.5, 2.5), { textureWidth: 512, textureHeight: 1024, color: 0xb4b0a8, multisample: 2 }); es.position.set(HW - .165, 1.5, ESPEJO.z); es.rotation.y = -Math.PI / 2; S.add(es);
+  const pinta = es.onBeforeRender; es.onBeforeRender = (...q) => { if (H.yo) H.yo.visible = true; if (H.mano) H.mano.visible = false; pinta.apply(es, q); if (H.yo) H.yo.visible = false; if (H.mano) H.mano.visible = true; }; // uno solo se ve en el espejo
   controles(); addEventListener('resize', mide); mide();
   el.addEventListener('webglcontextlost', () => { listo = false; API.alFallar(); }); // sigue en modo plano
   if (document.fonts) document.fonts.ready.then(() => { for (const c of [...Object.values(letreros), ...[...gente.values()].map(o => o.c)]) c.userData.k = ''; });
@@ -73,10 +77,52 @@ function toca(x, y) {
   if (b && !yo.silla) API.alTocar(b);
 }
 
+/* ---------- gestos: los ven todos; app.js los manda por la red ---------- */
+const SITIOS = { bar: { p: [[0, -6.1]], g: 0 }, espejo: { p: [[0, .1], [8.9, .1], [9.2, ESPEJO.z]], g: -Math.PI / 2 } };
+const DURA = { empuja: .65, toca: .95, sombrero: 2, saluda: 2.2, seis: 3, baila: 4, bebe0: 9, bebe1: 9, bebe2: 9, bebe3: 9, golpe: .7 }, gestos = new Map(), ultimoToque = new Map();
+const VALE = ['Vale, dime.', 'Una zarzaparrilla, bien fría.', 'Café solo. Como la noche.', 'Leche. Aquí no juzgamos a nadie.', 'Ponche de la casa. No preguntes.'];
+const pulso = (t, a, b, c, d) => tramo(t, a, b) * (1 - tramo(t, c, d)), sorbo = t => pulso(t, 1.2, 1.8, 2.8, 3.4) + pulso(t, 5.2, 5.8, 7, 7.6);
+function haceGesto(id, k) { gestos.set(id, { k, t: reloj }); }
+function gesto(id) { const g = gestos.get(id); if (!g) return null; const t = reloj - g.t; if (t > DURA[g.k]) { gestos.delete(id); return null; } return { k: g.k, t }; }
+function brazos(f, id, paso, v) { // b[1] es la mano derecha
+  const u = f.userData, [[h0, q0], [h1, q1]] = u.b, g = gesto(id), s = Math.sin(paso) * .5 * v, k = g && g.k, t = g ? g.t : 0;
+  h0.rotation.set(s - .5 * u.a, 0, .16); h1.rotation.set(-s - .5 * u.a, 0, -.16); q0.rotation.set(-.45 - .5 * u.a, 0, 0); q1.rotation.set(-.45 - .5 * u.a, 0, 0);
+  const vaso = k && k.startsWith('bebe') ? +k[4] : -1; if (u.v !== vaso) { if (u.copa) q1.remove(u.copa); u.copa = null; if (vaso >= 0) q1.add(u.copa = copa(vaso)); u.v = vaso; } if (!g) return;
+  const m = (r, x, e) => { r.rotation.x += (x - r.rotation.x) * e; };
+  if (k === 'empuja') { const e = pulso(t, 0, .12, .3, .6); for (const h of [h0, h1]) m(h, -1.5, e); for (const q of [q0, q1]) m(q, -.05, e); u.c.rotation.x += .22 * e; }
+  else if (k === 'toca') { const e = pulso(t, 0, .2, .65, .9); m(h1, -1.4 + Math.sin(t * 22) * .1, e); m(q1, -.1, e); }
+  else if (k === 'sombrero') { const e = pulso(t, 0, .4, 1.4, 1.9); m(h1, -1.75, e); m(q1, -1.3, e); q1.rotation.z = -.5 * e; u.c.rotation.x += .2 * pulso(t, .5, .8, 1.1, 1.4); }
+  else if (k === 'saluda') { const e = pulso(t, 0, .35, 1.8, 2.2); h1.rotation.z = -.16 - 1.9 * e; q1.rotation.x *= 1 - e; q1.rotation.z = (-.6 + Math.sin(t * 11) * .4) * e; }
+  else if (k === 'seis') { const e = pulso(t, 0, .3, 2.6, 3); seisSiete(f, e, t); }
+  else if (k === 'baila') { const e = pulso(t, 0, .3, 3.6, 4), o = Math.sin(t * 8); u.c.rotation.z += o * .13 * e; f.position.y += Math.abs(o) * .06 * e; m(h0, -1.2 - o * .8, e); m(h1, -1.2 + o * .8, e); m(q0, -1.1, e); m(q1, -1.1, e); }
+  else if (k === 'golpe') { const e = pulso(t, 0, .1, .25, .7); u.c.rotation.x -= .32 * e; m(h0, -.9, e); m(h1, -.9, e); }
+  else if (vaso >= 0) { const e = pulso(t, 0, .4, 8.4, 9), b = sorbo(t); m(h1, -.3 - 1.05 * b, e); m(q1, -1.35 - .3 * b, e); u.copa.visible = t > .25; }
+}
+function misManos(a) { // en primera persona
+  if (a == null) return; if (!H.mano || H.mano.userData.a !== a) { if (H.mano) cam.remove(H.mano); H.mano = manos(a); cam.add(H.mano); }
+  if (!H.yo || H.yo.userData.av !== a) { if (H.yo) { S.remove(H.yo); H.yo.userData.s.material.dispose(); } H.yo = figura(a); H.yo.userData.av = a; H.yo.visible = false; S.add(H.yo); }
+  const [i, d] = H.mano.userData.b, u = H.mano.userData, g = gesto(datos.yo), k = g && g.k, t = g ? g.t : 0, vaso = k && k.startsWith('bebe') ? +k[4] : -1;
+  if (u.v !== vaso) { if (u.copa) d.remove(u.copa); u.copa = null; if (vaso >= 0) d.add(u.copa = copa(vaso)); u.v = vaso; } i.visible = k === 'empuja'; d.visible = k === 'empuja' || k === 'toca' || vaso >= 0;
+  if (k === 'empuja') { const e = pulso(t, 0, .12, .3, .6); for (const [m, s] of [[i, 1], [d, -1]]) { m.position.set(s * .15, -.42 + .2 * e, .05 + .3 * e); m.rotation.set(-1.5, 0, 0); } }
+  else if (k === 'toca') { const e = pulso(t, 0, .2, .65, .9); d.position.set(-.13, -.42 + .22 * e + Math.sin(t * 22) * .015, .05 + .32 * e); d.rotation.set(-1.45, 0, 0); }
+  else if (vaso >= 0) { const e = pulso(t, 0, .4, 8.4, 9), b = sorbo(t); d.position.set(-.17 + .12 * b, -.62 + .34 * e + .1 * b, .16 - .06 * b); d.rotation.set(-1.45 - .5 * b, 0, 0); }
+}
+const unidad = (x, z) => { const d = Math.hypot(x, z); return d > .01 ? [x / d, z / d] : [0, 1]; };
+function recibe(de, k, a, dx, dz) { // de hace k a la persona a. El empujón solo me mueve a mí o a los bots: cada móvil manda en su sitio
+  haceGesto(de, k); if ((k !== 'empuja' && k !== 'toca') || !a) return; if (reloj - (ultimoToque.get(de) ?? -9) < .5) return; ultimoToque.set(de, reloj);
+  const P = datos.P.find(p => p.id === a), o = gente.get(a); if (!P) return; [dx, dz] = unidad(+dx || 0, +dz || 0);
+  if (a === datos.yo) { const r = gente.get(de); if (!r || Math.hypot(r.x - yo.x, r.z - yo.z) > 3.5) return; if (k === 'empuja') { yo.tumbo = reloj; if (!yo.silla) { yo.ex = dx * 6.5; yo.ez = dz * 6.5; yo.ruta = null; } haceGesto(a, 'golpe'); } API.alRecibir(de, k); return; }
+  if (k === 'empuja') { haceGesto(a, 'golpe'); if (o && P.b && !datos.cita) { o.ex = dx * 6.5; o.ez = dz * 6.5; } } if (P.b) API.alBot(a, k);
+}
+
 /* ---------- moverse ---------- */
+function muebles(o) { // no se atraviesan paredes ni mesas
+  o.x = Math.max(-HW + .55, Math.min(HW - .55, o.x)); o.z = Math.max(-6.35, Math.min(HD - .55, o.z));
+  for (const [x, z, w, d] of ESTORBOS) { const dx = o.x - x, dz = o.z - z, a = w + .32 - Math.abs(dx), b = d + .32 - Math.abs(dz); if (a > 0 && b > 0) { if (a < b) o.x += Math.sign(dx || 1) * a; else o.z += Math.sign(dz || 1) * b; } }
+}
+function vuela(o, dt) { if (!o.ex && !o.ez) return false; o.x += o.ex * dt; o.z += o.ez * dt; muebles(o); const k = Math.exp(-5 * dt); o.ex *= k; o.ez *= k; if (Math.hypot(o.ex, o.ez) < .6) o.ex = o.ez = 0; return true; }
 function choca() {
-  yo.x = Math.max(-HW + .55, Math.min(HW - .55, yo.x)); yo.z = Math.max(-6.35, Math.min(HD - .55, yo.z));
-  for (const [x, z, w, d] of ESTORBOS) { const dx = yo.x - x, dz = yo.z - z, a = w + .32 - Math.abs(dx), b = d + .32 - Math.abs(dz); if (a > 0 && b > 0) { if (a < b) yo.x += Math.sign(dx || 1) * a; else yo.z += Math.sign(dz || 1) * b; } }
+  muebles(yo);
   if (!yo.ruta) for (const o of gente.values()) { const dx = yo.x - o.x, dz = yo.z - o.z, d = Math.hypot(dx, dz); if (o.f.visible && d < .75 && d > .01) { yo.x += dx / d * (.75 - d) * .3; yo.z += dz / d * (.75 - d) * .3; } } // no atravesar a nadie
 }
 const sitio = (k, i) => { const m = MESAS[k], s = m.sillas[i % 4]; return [m.x + s[0], m.z + s[1]]; };
@@ -84,15 +130,16 @@ function anda(dt) { // devuelve la viveza del paso, de 0 a 1
   let ax = palo.dx + eje(['KeyD'], ['KeyA']), az = palo.dy + eje(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']); const l = Math.hypot(ax, az); if (l > 1) { ax /= l; az /= l; } if (l < .12) ax = az = 0;
   yo.g += eje(['ArrowLeft', 'KeyQ'], ['ArrowRight']) * 1.9 * dt;
   if (yo.silla) { if (l > .6 && reloj - (yo.pide || -9) > 1.5) { yo.pide = reloj; API.alLevantar(); } return 0; }
-  if (l > .12) yo.ruta = null;
+  if (l > .12) { yo.ruta = null; yo.vira = null; }
   if (yo.ruta) {
     const P = yo.ruta.p, [a, b] = P[0], dx = a - yo.x, dz = b - yo.z, d = Math.hypot(dx, dz);
-    if (d < .3) { P.shift(); yo.atasco = 0; if (!P.length) { const k = yo.ruta.k; yo.ruta = null; API.alSentar(k); } return 1; }
+    if (d < .3) { P.shift(); yo.atasco = 0; if (!P.length) { const k = yo.ruta.k; yo.ruta = null; if (SITIOS[k]) yo.vira = SITIOS[k].g; else API.alSentar(k); } return 1; }
     const dg = giro(rumbo(yo.x, yo.z, a, b) - yo.g), v = 3.4 * Math.max(.2, Math.cos(dg)), x0 = yo.x, z0 = yo.z; yo.g += dg * suave(6, dt); yo.p += (-.05 - yo.p) * suave(3, dt);
     const p = Math.min(d, v * dt); yo.x += dx / d * p; yo.z += dz / d * p; choca();
     if (Math.hypot(yo.x - x0, yo.z - z0) < .3 * dt) yo.atasco += dt; if (yo.atasco > 1) { [yo.x, yo.z] = P[0]; yo.atasco = 0; } return 1; // atascado contra un mueble: salta al siguiente punto
   }
-  const c = Math.cos(yo.g), s = Math.sin(yo.g), v = 2.9, k = suave(9, dt); yo.vx += ((ax * c + az * s) * v - yo.vx) * k; yo.vz += ((az * c - ax * s) * v - yo.vz) * k;
+  if (yo.vira != null) { const d = giro(yo.vira - yo.g); yo.g += d * suave(6, dt); yo.p += -yo.p * suave(4, dt); if (Math.abs(d) < .02) yo.vira = null; }
+  vuela(yo, dt); const c = Math.cos(yo.g), s = Math.sin(yo.g), v = 2.9, k = suave(9, dt); yo.vx += ((ax * c + az * s) * v - yo.vx) * k; yo.vz += ((az * c - ax * s) * v - yo.vz) * k;
   yo.x += yo.vx * dt; yo.z += yo.vz * dt; choca(); return Math.min(1, Math.hypot(yo.vx, yo.vz) / v);
 }
 function pose(f, sent, paso, v, dt) {
@@ -109,10 +156,11 @@ function otros(dt) {
     const k = p.b ? datos.cita : p.t; let a, b, g;
     if (k) { const m = MESAS[k]; [a, b] = sitio(k, i); g = rumbo(a, b, m.x + m.mira[0], m.z + m.mira[2]); }
     else if (p.b) { [a, b] = BARRA[i]; g = Math.sin(reloj * .13 + i * 2) * .8 + Math.PI; } else [a, b, g] = remotos.get(p.id) || [(i - 1.5) * .95, 3.9, 0];
+    const echado = vuela(o, dt); if (echado) { a = o.x; b = o.z; }
     let dx = a - o.x, dz = b - o.z, d = Math.hypot(dx, dz); if (d > 9 && !p.b) { o.x = a; o.z = b; d = 0; }
     const n = Math.min(d, Math.max(p.b ? 2.6 : 2.9, p.b ? 0 : d * 5) * dt); if (d > .001) { o.x += dx / d * n; o.z += dz / d * n; }
     const v = dt ? Math.min(1, n / dt / 2.4) : 0; o.g += giro(((k || p.b) && d > .35 ? rumbo(0, 0, dx, dz) : g) - o.g) * suave(8, dt); o.paso += v * dt * 9;
-    o.f.position.x = o.x; o.f.position.z = o.z; o.f.rotation.y = o.g + Math.PI; pose(o.f, k && !MESAS[k].pie && d < .4, o.paso, v, dt);
+    o.f.position.x = o.x; o.f.position.z = o.z; o.f.rotation.y = o.g + Math.PI; pose(o.f, k && !MESAS[k].pie && d < .4, o.paso, v, dt); brazos(o.f, p.id, o.paso, v);
     o.f.visible = !p.aus && Math.hypot(o.x - cam.position.x, o.z - cam.position.z) > .5; o.c.visible = o.f.visible; const e = Math.max(.85, Math.min(2.1, Math.hypot(o.x - cam.position.x, o.z - cam.position.z) * .24)); o.c.scale.set(1.1 * e, .4125 * e, 1); o.c.position.set(o.x, 2.18 + e * .12 + o.f.position.y, o.z); rotula(o.c, p.n, p.pie, p.col, p.bub);
   });
   for (const [id, o] of gente) if (!vistos.has(id)) quita(id, o);
@@ -167,21 +215,26 @@ function fotograma(t) {
   if (yo.silla) { const k = suave(4.5, dt); yo.x += (yo.sx - yo.x) * k; yo.z += (yo.sz - yo.z) * k; }
   const k = suave(yo.silla ? 6 : 30, dt); yo.y += ((yo.silla && !MESAS[yo.silla].pie ? SENTADO : OJOS) - yo.y) * suave(4.5, dt); yo.llega = Math.min(2.6, (yo.llega || 0) + (calma.matches ? 9 : dt)); if (yo.llega < 2.6 && !yo.ruta && !yo.silla) yo.cg = yo.g + giro(rumbo(yo.x, yo.z, 0, 8.2) - yo.g + .001) * (1 - tramo(yo.llega, 1.3, 2.6)); else yo.cg += giro(yo.g - yo.cg) * k; // al entrar, saludan los de la puerta
   yo.cp += (yo.p - yo.cp) * k;
-  cam.position.set(yo.x, yo.y + (calma.matches ? 0 : Math.abs(Math.cos(yo.paso)) * .028 * v), yo.z); cam.rotation.set(yo.cp, yo.cg, 0); otros(dt);
+  cam.position.set(yo.x, yo.y + (calma.matches ? 0 : Math.abs(Math.cos(yo.paso)) * .028 * v), yo.z); const mt = reloj - (yo.mareo ?? -99), tb = reloj - (yo.tumbo ?? -99), ba = calma.matches ? 0 : 1; cam.rotation.set(yo.cp + ba * pulso(tb, 0, .08, .15, .6) * .16, yo.cg, ba * (pulso(mt, 0, 1.5, 7, 9) * Math.sin(reloj * 1.7) * .09 + pulso(tb, 0, .08, .2, .8) * .1)); otros(dt);
+  const mio = datos.P.find(p => p.id === datos.yo); misManos(mio && mio.a); if (H.yo) { H.yo.position.x = yo.x; H.yo.position.z = yo.z; H.yo.rotation.y = yo.cg + Math.PI; pose(H.yo, yo.silla && !MESAS[yo.silla].pie, yo.paso, v, dt); brazos(H.yo, datos.yo, yo.paso, v); }
+  H.espejo.visible = calidad > .55 && yo.x > 3.5 && Math.hypot(yo.x - HW, yo.z - ESPEJO.z) < 7;
+  { let p = null, pd = 1.75; if (!yo.silla) for (const [id, o] of gente) { const dx = o.x - yo.x, dz = o.z - yo.z, d = Math.hypot(dx, dz); if (o.f.visible && d < pd && (-Math.sin(yo.g) * dx - Math.cos(yo.g) * dz) / d > .45) { pd = d; p = id; } }
+    const s = yo.silla ? null : yo.z < -5 && Math.abs(yo.x) < 3.9 ? 'bar' : yo.x > 7.4 && Math.abs(yo.z - ESPEJO.z) < 1.7 ? 'espejo' : null; if (s === 'bar' && yo.lugar !== 'bar') { H.txt = VALE[0]; H.hasta = reloj + 4; } if (p !== yo.junto || s !== yo.lugar) { yo.junto = p; yo.lugar = s; API.alLado(p, s); }
+    for (const k in SITIOS) { const c = SITIOS[k].c, d = Math.hypot(yo.x - c.position.x, yo.z - c.position.z), e = Math.max(1, Math.min(1.7, d * .2)) * 1.5; c.scale.set(e, .375 * e, 1); c.material.opacity = API.sinRotulos || yo.silla || s === k || d > 7.5 ? 0 : .9; } }
   let c = null, bd = 2.6; for (const q in MESAS) { const m = MESAS[q], d = Math.hypot(yo.x - m.x, yo.z - m.z - .8); if (d < bd) { bd = d; c = q; } } if (c !== cerca) { cerca = c; API.alAcercarse(c); }
   for (const q in MESAS) {
     const m = MESAS[q], ab = datos.abiertas.includes(q), n = datos.P.filter(p => p.t === q).length, L = letreros[q], e = Math.max(1, Math.min(1.9, Math.hypot(yo.x - m.x, yo.z - m.z) * .22)) * 1.7;
     aros[q].material.opacity = !ab || yo.silla ? 0 : .3 + (cerca === q ? .35 : 0) + .1 * Math.sin(reloj * 2.2); rotula(L, m.n, !ab ? 'Se acaba de jugar' : n ? n === 1 ? 'Espera uno' : 'Esperan ' + n : ''); L.material.opacity = yo.silla || API.sinRotulos || Math.hypot(yo.x - m.x, yo.z - m.z) > 8.5 ? 0 : ab ? 1 : .5; L.scale.set(e, .375 * e, 1); m.emp.userData.c.rotation.x = .025 * Math.sin(reloj + m.x);
   }
-  H.rueda.rotation.y -= dt * .5; H.barman.position.x = Math.sin(reloj * .16) * 2.4; H.barman.rotation.y = Math.cos(reloj * .16) * .9; H.llama.intensity = 9 + Math.sin(reloj * 9) * 1.4 + Math.sin(reloj * 23) * .9; H.fuego.forEach((f, j) => f.scale.setScalar(.95 + .2 * Math.sin(reloj * (7 + j * 2) + j))); H.polvo.rotation.y = reloj * .012;
+  H.rueda.rotation.y -= dt * .5; { const at = yo.lugar === 'bar', B = H.barman; B.position.x += ((at ? Math.max(-3, Math.min(3, yo.x)) : Math.sin(reloj * .16) * 2.4) - B.position.x) * suave(at ? 3 : 1, dt); B.rotation.y += ((at ? 0 : Math.cos(reloj * .16) * .9) - B.rotation.y) * suave(4, dt); B.userData.c.rotation.x = at ? .04 * Math.sin(reloj * 2) : 0; const on = at && reloj < (H.hasta || 0); if (on) rotula(H.dice, '', '', '', H.txt); H.dice.material.opacity = on ? 1 : 0; H.dice.position.set(B.position.x, 1.95, -8); H.dice.scale.set(1.55, .58125, 1); } H.llama.intensity = 9 + Math.sin(reloj * 9) * 1.4 + Math.sin(reloj * 23) * .9; H.fuego.forEach((f, j) => f.scale.setScalar(.95 + .2 * Math.sin(reloj * (7 + j * 2) + j))); H.polvo.rotation.y = reloj * .012;
   R.render(S, cam);
   const m = [yo.x, yo.z, giro(yo.g)].map(q => Math.round(q * 50) / 50), s = m.join(); if ((s !== enviado && t - tEnvio > 160) || t - tEnvio > 2500) { enviado = s; tEnvio = t; API.alMover(m); }
 }
 
 const nada = () => {};
 const API = window.Mundo = {
-  alMover: nada, alSentar: nada, alLevantar: nada, alTocar: nada, alAcercarse: nada, alPisar: nada, alFallar: nada,
-  listo: () => listo, monta(el) { monta(el); requestAnimationFrame(fotograma); }, datos(d) { datos = d; }, yo, info: () => R.info.render, vistos: () => [...remotos.values()],
+  alMover: nada, alSentar: nada, alLevantar: nada, alTocar: nada, alAcercarse: nada, alPisar: nada, alFallar: nada, alLado: nada, alGesto: nada, alRecibir: nada, alBot: nada,
+  listo: () => listo, monta(el) { monta(el); requestAnimationFrame(fotograma); }, datos(d) { datos = d; }, yo, info: () => R.info.render, vistos: () => [...remotos.values()], donde: id => { const o = gente.get(id); return o && [o.x, o.z]; },
   ver(v) { if (v === visible) return; visible = v; palo.id = mira.id = null; palo.dx = palo.dy = 0; document.getElementById('palo').hidden = true; for (const k in tecla) tecla[k] = 0; },
   escena(V, t = 0) { // V: avatares de los arruinados, o null para volver
     if (!V) return acaba(); if (esc || !listo) return; esc = { V, t, f: V.map(figura), m: V.map(figura), l: cartel() };
@@ -189,6 +242,13 @@ const API = window.Mundo = {
     rotula(esc.l, 'Tung Tung Tung Sahur', '', '', 'Nada personal'); S.add(esc.l);
   },
   remoto(id, m) { if (typeof id === 'string' && m.length === 3) remotos.set(id, [Math.max(-HW, Math.min(HW, m[0])), Math.max(-HD, Math.min(HD, m[1])), m[2]]); },
+  hace(k, a) { // este jugador hace un gesto; a: a quién
+    if (!(k in DURA) || k === 'golpe' || !listo) return false; const o = a && gente.get(a), toque = k === 'empuja' || k === 'toca'; if (toque && (!o || reloj - (yo.toque ?? -9) < .7)) return false;
+    let d = [0, 0]; if (toque) { yo.toque = reloj; d = unidad(o.x - yo.x, o.z - yo.z).map(x => Math.round(x * 100) / 100); }
+    if (k.startsWith('bebe')) { H.txt = VALE[+k[4] + 1]; H.hasta = reloj + 4; if (k === 'bebe3') yo.mareo = reloj + 3.5; } recibe(datos.yo, k, a || '', ...d); API.alGesto([k, a || '', ...d]); return true;
+  },
+  gesto(de, m) { if (listo && visible && Array.isArray(m) && Object.hasOwn(DURA, m[0]) && m[0] !== 'golpe' && gente.has(de)) recibe(de, m[0], String(m[1] || ''), m[2], m[3]); },
+  sitio(k) { const s = SITIOS[k]; if (!s || yo.silla) return; const P = s.p.slice(); if (k === 'bar') P.unshift([0, yo.z]); else if (yo.x > 7.4 && Math.abs(yo.z) < 2.6) P.splice(0, 2); else P.unshift([0, yo.z]); yo.ruta = { k, p: P.map(q => q.slice()) }; yo.atasco = 0; yo.vira = null; },
   ir(k) { // por el pasillo central, que está siempre libre
     if (yo.silla === k) return; const m = MESAS[k], z = m.z + m.llega, P = []; if (yo.x * m.x < 0 || Math.abs(yo.z - z) > .6) P.push([0, yo.z], [0, z]); P.push([m.x, z]); yo.ruta = { k, p: P }; yo.atasco = 0;
   },
