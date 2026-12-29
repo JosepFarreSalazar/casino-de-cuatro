@@ -13,6 +13,7 @@ Es passeja en primera persona per un club dels anys 30 i es veu els altres. Quan
 - Al saló es pot demanar a la barra (begudes sense alcohol), empènyer i tocar els altres, i fer gestos davant del mirall. Els gestos van per `room.move(['empuja', id, dx, dz])`; cada mòbil només es mou a si mateix (i als bots).
 - **Punts** (a part de les fitxes): per jugar, guanyar i quedar amunt (`gana` a `app.js`). Compren skins i animacions a la botiga. Punts i compres es guarden al mòbil (`localStorage`); la skin posada viatja a `G.P[i].sk`.
 - To de les animacions: gamberro i descarat, mai sexual.
+- **Brainrot:** sis bitxos al saló (`FAUNA` a `mundo.js` i `tienda.js`; parlar-hi dona punts), begudes amb efecte (`bebe4`-`bebe8`), duels d'aura (gest `duelo` i missatge `farmea` amb els tocs), festa musical en guanyar (`Musica.fiesta`) i sorpresa 6-7. Tot fet per nosaltres: res d'àudios ni cançons originals (drets i lletres ofensives), i sense Bombardiro Crocodilo (es burla de Gaza).
 
 ## Arquitectura
 HTML, CSS i JS estàtics, sense compilació ni servidor propi.

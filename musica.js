@@ -20,4 +20,37 @@ window.Musica = {
     if (v && !tic) { t0 = ac.currentTime + .1; tic = setInterval(() => { if (ac.state !== 'running' || document.hidden) { t0 = ac.currentTime + .2; return; } while (t0 < ac.currentTime + .5) { pulso(t0); t0 += NEGRA; } }, 150); } else if (!v && tic) { clearInterval(tic); tic = 0; }
   },
 };
+
+/* Fiestas brainrot para cuando se gana. Compuestas aquí: ni samples ni canciones de nadie. */
+const fiesta = { bus: null };
+const PH = [0, 0, 3, 0, 7, 0, 3, 5, 0, 0, 3, 0, 8, 7, 3, 2], MO = [0, -1, 0, 12, -1, 0, 0, -1, 12, -1, 0, 0, 10, -1, 7, -1], TA = [0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5, -1, 2, 7, 11, 7, 2, 0, 4, 7, 12, 12, 12];
+const ESTILOS = {
+  phonk(k, S, n) { const q = 60 / 134 / 4; for (let i = 0; i * q < S; i++) { const p = i % 16, t = i * q; if ([0, 6, 8, 14].includes(p)) k.bombo(t); if (p === 4 || p === 12) k.palma(t); if (p % 2) k.plato(t, .05); if (p % 4 === 0) k.grave(t, 33 + (i % 64 >= 48 ? 3 : 0), q * 3.4); if (p !== 1 && p !== 9) k.cencerro(t, 69 + PH[p] + (i % 64 >= 48 ? 3 : 0), .3); } },
+  montagem(k, S) { const q = 60 / 140 / 4; for (let i = 0; i * q < S; i++) { const p = i % 16, t = i * q; if ([0, 3, 8, 10].includes(p)) k.bombo(t); if ([3, 6, 11, 14].includes(p)) k.palma(t, .5); if ([0, 6, 8].includes(p)) k.grave(t, 31 + (p === 6 ? 5 : 0), q * 2.4); if (MO[p] >= 0) k.cencerro(t, 67 + MO[p], .28); if ((i >> 4) % 2 && [2, 5, 7, 13].includes(p)) k.voz(t, p === 13 ? 62 : 55); } },
+  tarantela(k, S) { const q = 60 / 176 / 1.5; for (let i = 0; i * q < S; i++) { const p = i % 24, t = i * q; if (i % 6 === 0) { k.bombo(t); k.grave(t, 36 + (p >= 6 && p < 18 ? 7 : 0), q * 2); } if (i % 6 === 3) k.palma(t, .35); if (TA[p] >= 0) k.acordeon(t, 72 + TA[p], q * 1.1); if (p === 23) k.bocina(t); } },
+  tung(k, S) { const q = 60 / 120 / 4; for (let i = 0; i * q < S; i++) { const p = i % 16, t = i * q; if ([0, 2, 4].includes(p)) k.tronco(t, 45 - p); if ([8, 9, 10, 12, 14].includes(p)) k.tronco(t, 52); if (p === 6) { k.bombo(t); k.grave(t, 29, q * 6); } if (i >= 16 && p % 2 === 0) k.cencerro(t, 64 + [0, 3, 7, 6, 3, 0, 3, -2][p / 2], .22); if (i >= 16 && p % 4 === 2) k.plato(t, .06); } },
+};
+function banda(ac, out, t0) { // instrumentos
+  const osc = (tipo, f, t, d, v, a = .004, dest = out) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(v, t0 + t + a); g.gain.exponentialRampToValueAtTime(.001, t0 + t + d); o.connect(g).connect(dest); o.start(t0 + t); o.stop(t0 + t + d + .02); return o; };
+  const filtro = (tipo, f, Q = 1) => { const b = ac.createBiquadFilter(); b.type = tipo; b.frequency.value = f; b.Q.value = Q; b.connect(out); return b; };
+  const bp = filtro('bandpass', 1500, .9), hp = filtro('highpass', 7000), pm = filtro('bandpass', 1700, .8), ac1 = filtro('lowpass', 3200), v1 = filtro('bandpass', 700, 6), v2 = filtro('bandpass', 1250, 7), md = filtro('bandpass', 900, 3);
+  const nb = ac.createBuffer(1, ac.sampleRate / 2, ac.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ru = (t, d, v, dest) => { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = nb; g.gain.setValueAtTime(v, t0 + t); g.gain.exponentialRampToValueAtTime(.001, t0 + t + d); s.connect(g).connect(dest); s.start(t0 + t); s.stop(t0 + t + d + .02); };
+  return {
+    bombo(t) { const o = osc('sine', 150, t, .26, .95); o.frequency.setValueAtTime(170, t0 + t); o.frequency.exponentialRampToValueAtTime(42, t0 + t + .12); },
+    palma(t, v = .8) { for (const x of [0, .012, .025]) ru(t + x, .12, v, pm); }, plato(t, v) { ru(t, .04, v * 3, hp); },
+    grave(t, n, d) { const o = osc('triangle', hz(n), t, d, .75, .006); o.frequency.setValueAtTime(hz(n) * 1.5, t0 + t); o.frequency.exponentialRampToValueAtTime(hz(n), t0 + t + .05); },
+    cencerro(t, n, v) { osc('square', hz(n), t, .22, v, .002, bp); osc('square', hz(n) * 1.504, t, .16, v * .8, .002, bp); },
+    voz(t, n) { for (const f of [v1, v2]) { const o = osc('sawtooth', hz(n), t, .13, 1.1, .01, f); o.frequency.exponentialRampToValueAtTime(hz(n) * .8, t0 + t + .13); } },
+    acordeon(t, n, d) { for (const x of [.994, 1, 1.007]) osc('sawtooth', hz(n) * x, t, d, .15, .012, ac1); }, bocina(t) { for (const n of [58, 62]) osc('sawtooth', hz(n), t, .2, .22, .01, md); },
+    tronco(t, n) { const o = osc('sine', hz(n + 12), t, .16, .95, .001); o.frequency.exponentialRampToValueAtTime(hz(n + 6), t0 + t + .12); osc('triangle', hz(n + 31), t, .05, .35, .001); ru(t, .02, .5, pm); },
+  };
+}
+window.Musica.ESTILOS = Object.keys(ESTILOS);
+window.Musica.fiesta = (ac, est, seg = 5, vol = .3, cuando = 0) => {
+  window.Musica.calla(ac); const g = ac.createGain(), w = ac.createWaveShaper(), c = ac.createDynamicsCompressor(), T = ac.currentTime + .05 + cuando, cu = new Float32Array(513); for (let i = 0; i < 513; i++) cu[i] = Math.tanh((i / 256 - 1) * 2.2);
+  w.curve = cu; c.threshold.value = -14; c.ratio.value = 8; w.connect(c).connect(g).connect(ac.destination); const pre = ac.createGain(); pre.gain.value = .55; pre.connect(w);
+  g.gain.setValueAtTime(vol, T); g.gain.setValueAtTime(vol, T + seg - .7); g.gain.linearRampToValueAtTime(0, T + seg); ESTILOS[est](banda(ac, pre, T), seg); fiesta.bus = g;
+};
+window.Musica.calla = ac => { const g = fiesta.bus; if (g) { fiesta.bus = null; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(0, ac.currentTime, .05); setTimeout(() => g.disconnect(), 400); } };
 }

@@ -7,7 +7,7 @@ const ls = { get(k) { try { return localStorage.getItem('casino4.' + k); } catch
 const copy = o => JSON.parse(JSON.stringify(o));
 const COL = ['#c94a4c', '#d9a441', '#7fa9cc', '#63b088'];
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
-const PHR = ['Respeto', 'Vas de farol', 'Son negocios', 'Te vigilo', 'Todo o nada', 'Paga lo que debes', 'Me arruino'];
+const PHR = ['Respeto', 'Vas de farol', 'Son negocios', 'Te vigilo', 'Todo o nada', 'Paga lo que debes', 'Me arruino', 'Seis siete', 'Facto', 'Skill issue', 'Eres un NPC', 'Más aura que tú', 'Tralalero tralala'];
 
 /* ================= dibujos ================= */
 const AV = ['Zorro', 'Tiburón', 'Búho', 'Toro', 'Rana', 'Pulpo'];
@@ -150,7 +150,7 @@ async function net() {
   try { room = await Red.sala(code); } catch { conn = 'off'; dirty = true; return; }
   room.onConnection(on => { if (on && conn !== 'on') { conn = 'on'; U.on = true; ready0 = 0; } else if (!on && conn === 'on') setTimeout(() => { if (!room.connected() && conn === 'on') { conn = 'wait'; dirty = true; } }, 2500); dirty = true; });
   room.onPeers(() => { if (!solo && conn === 'on') { readPeers(); awT = 0; } });
-  room.onMove((id, m) => { if (window.Mundo && !solo) typeof m[0] === 'string' ? Mundo.gesto(id, m) : Mundo.remoto(id, m); });
+  room.onMove((id, m) => { if (m[0] === 'farmea') { if (duel && id === duel.con && m[1] === me && Number.isFinite(m[2])) duel.su = Math.max(0, Math.min(70, m[2])); } else if (window.Mundo && !solo) typeof m[0] === 'string' ? Mundo.gesto(id, m) : Mundo.remoto(id, m); });
   setP({ id: netId, on: document.hidden ? 0 : 1, v: [G.ep, G.rev] });
 }
 const code = Red.limpia(location.hash.slice(1)).length === Red.LARGO ? Red.limpia(location.hash.slice(1)) : '';
@@ -172,6 +172,7 @@ function goRoom() { location.reload(); }
 /* ================= el salón en 3D ================= */
 const IR = { ru: 'a la ruleta', bj: 'al blackjack', cr: 'a La fuga', pk: 'al póker' };
 const andando = () => mySeat() >= 0 && (G.ph === 'lobby' || G.ph === 'pick') && (solo || U.on);
+let bicho = null; const dicho = {};
 let salon = ls.get('plano') === '1' ? 'plano' : '', cerca = null, junto = null, lugar = null; // '' sin abrir, 'abre', 'listo' o 'plano' (sin 3D)
 function abreSalon() {
   salon = 'abre'; const t0 = Date.now(), va = () => {
@@ -180,9 +181,10 @@ function abreSalon() {
       M.alMover = m => { if (room && !solo && conn === 'on' && andando()) room.move(m); };
       M.alSentar = k => { if (C.open(G).includes(k)) send({ t: 'sit', v: k }); }; M.alLevantar = () => send({ t: 'up' }); M.alTocar = k => ACT.ir(k);
       M.alLado = (p, s) => { junto = p; lugar = s; dirty = true; }; M.alGesto = m => { if (room && !solo && conn === 'on' && andando()) room.move(m); };
-      M.alRecibir = (de, k) => { const p = G.P.find(q => q.id === de); if (!p) return; flash('aviso', esc(p.n) + ({ empuja: ' te ha empujado', toca: ' te ha tocado el hombro', bofeton: ' te ha cruzado la cara' })[k], 1900); toque(k); try { navigator.vibrate && navigator.vibrate(k !== 'toca' ? 90 : [25, 60, 25]); } catch {} };
-      M.alOir = (k, de, d) => { if (!['empuja', 'toca'].includes(k) && !k.startsWith('bebe')) toque(k); const p = k === 'pedo' && d < 4 && G.P.find(q => q.id === de); if (p) flash('aviso', 'Huele a ' + esc(p.n), 2200); };
-      M.alBot = (id, k) => { const L = k === 'bofeton' ? ['¡Mi honor!', '¡Al amanecer, con pistolas!', '¡Ay!'] : k === 'empuja' ? ['¡Eh, cuidado!', '¡Mi traje!', 'Te la guardo', '¡Sin empujar!'] : ['¿Sí?', 'Dime, socio', 'Esas manos…']; bubbles[id] = { i: Date.now(), t: L[Math.random() * L.length | 0], at: Date.now() }; dirty = true; };
+      M.alRecibir = (de, k) => { const p = G.P.find(q => q.id === de); if (!p) return; flash('aviso', esc(p.n) + ({ empuja: ' te ha empujado', toca: ' te ha tocado el hombro', bofeton: ' te ha cruzado la cara', duelo: ' te reta a un duelo de aura' })[k], 1900); toque(k); if (k === 'duelo') duelo(de); try { navigator.vibrate && navigator.vibrate(k !== 'toca' ? 90 : [25, 60, 25]); } catch {} };
+      M.alOir = (k, de, d) => { if (!['empuja', 'toca', 'duelo'].includes(k) && !k.startsWith('bebe')) toque(k); const p = k === 'pedo' && d < 4 && G.P.find(q => q.id === de); if (p) flash('aviso', 'Huele a ' + esc(p.n), 2200); };
+      M.alBicho = k => { bicho = k; dirty = true; }; M.alSolo = k => toque(k);
+      M.alBot = (id, k) => { const L = k === 'duelo' ? ['Prepárate, NPC', 'Llevo farmeando desde 2025', 'Mira y aprende'] : k === 'bofeton' ? ['¡Mi honor!', '¡Al amanecer, con pistolas!', '¡Ay!'] : k === 'empuja' ? ['¡Eh, cuidado!', '¡Mi traje!', 'Te la guardo', '¡Sin empujar!'] : ['¿Sí?', 'Dime, socio', 'Esas manos…']; bubbles[id] = { i: Date.now(), t: L[Math.random() * L.length | 0], at: Date.now() }; dirty = true; };
       M.alAcercarse = k => { cerca = k; dirty = true; }; M.alPisar = () => { beep(82, .07, 'sine', .07); if (!U.anduvo) { U.anduvo = true; ls.set('anduvo', 1); dirty = true; } }; M.alFallar = lento => { salon = 'plano'; dirty = true; if (lento) dlg('<h2>Mejor sin paseo</h2><p>Este móvil va justo para el salón en 3D. Elige mesa en la pantalla y juega igual que los demás.</p><button class="btn" style="width:100%" data-a="close">Entendido</button>'); };
       M.monta($('mundo')); salon = 'listo';
     } catch (e) { console.warn('Sin 3D:', e.message); salon = 'plano'; }
@@ -207,7 +209,7 @@ function paseo(i, my) {
   const nav = `<div class="nav" role="group" aria-label="Ir a una mesa">${Object.keys(C.GAMES).map(g => { const n = G.P.filter(p => p.t === g).length; return `<button data-a="ir" data-v="${g}" ${ab.includes(g) ? '' : 'disabled'}>${C.GAMES[g].n}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</div>`;
   const a = !pl && cerca && ab.includes(cerca) ? btn('sienta', 'Sentarme ' + IR[cerca], '', `style="width:100%" data-v="${cerca}"`) : '';
   const fila = (t, L) => `<div class="nav" role="group" aria-label="${t}" style="grid-template-columns:repeat(${L.length},minmax(0,1fr));margin:0 0 9px">${L.map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>`, q = !pl && G.P.find(p => p.id === junto);
-  const ex = pl ? '' : (q ? fila('Con ' + esc(q.n), [['empuja', 'Empujar a ' + esc(q.n)], ['toca', 'Tocar a ' + esc(q.n)], ...(Tienda.tiene('g.bofeton') ? [['bofeton', 'Bofetón']] : [])]) : '') + (lugar === 'bar' ? fila('Pedir en la barra', [['bebe0', 'Zarza'], ['bebe1', 'Café'], ['bebe2', 'Leche'], ['bebe3', 'Ponche']]) : '') + (!pl && (U.gest || lugar === 'espejo') ? `<div class="phr" style="margin:0 -14px 9px">${[['sombrero', 'Sombrero'], ['saluda', 'Saludar'], ['seis', '6-7'], ['baila', 'Bailar'], ...Tienda.GESTOS.filter(g => g[0] !== 'bofeton' && Tienda.tiene('g.' + g[0]))].map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>` : '');
+  const ex = pl ? '' : (q ? fila('Con ' + esc(q.n), [['empuja', 'Empujar'], ['toca', 'Tocar'], ['duelo', 'Duelo de aura'], ...(Tienda.tiene('g.bofeton') ? [['bofeton', 'Bofetón']] : [])]) : '') + (bicho ? `<button class="btn alt" style="width:100%;margin-bottom:9px" data-a="habla" data-v="${bicho}">Hablar con ${Tienda.FAUNA[bicho][0]}${Tienda.album.includes(bicho) ? '' : '<small>Nuevo</small>'}</button>` : '') + (lugar === 'bar' ? `<div class="phr" role="group" aria-label="Pedir en la barra" style="margin:0 -14px 9px">${[['bebe4', 'Capuchino Assassino'], ['bebe5', 'Chupito 6-7'], ['bebe6', 'Agua de Ohio'], ['bebe7', 'Batido sigma'], ['bebe8', 'Zumo Patapim'], ['bebe0', 'Zarza'], ['bebe1', 'Café'], ['bebe2', 'Leche'], ['bebe3', 'Ponche']].map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>` : '') + (!pl && (U.gest || lugar === 'espejo') ? `<div class="phr" style="margin:0 -14px 9px">${[['sombrero', 'Sombrero'], ['saluda', 'Saludar'], ['seis', '6-7'], ['baila', 'Bailar'], ...Tienda.GESTOS.filter(g => g[0] !== 'bofeton' && Tienda.tiene('g.' + g[0]))].map(([v, x]) => `<button data-a="hace" data-v="${v}">${x}</button>`).join('')}</div>` : '');
   return [st, `${ex}${a || (ex ? '' : lob && G.P.length < 4 && !solo ? `<div class="row">${btn('invita', 'Invitar')}${btn('bot', 'Añadir bot', 'alt')}</div>` : `<p class="msg">${U.anduvo || pl ? 'Se juega donde os juntéis todos.' : 'Pulgar izquierdo para andar, derecho para mirar.'}</p>`)}${pl ? '<button class="tx" style="width:100%" data-a="tienda">Tienda</button>' : nav.replace(/<\/div>$/, `<button data-a="sitio" data-v="bar">La barra</button><button data-a="sitio" data-v="espejo">Espejo</button><button data-a="gest" aria-pressed="${!!U.gest}">Gestos</button><button data-a="tienda" class="ti">Tienda</button></div>`)}`];
 }
 
@@ -246,6 +248,8 @@ function beep(f, d = .08, t = 'triangle', v = .12, w = 0) {
   o.type = t; o.frequency.value = f; g.gain.setValueAtTime(v, a); g.gain.exponentialRampToValueAtTime(.001, a + d); o.connect(g).connect(ac.destination); o.start(a); o.stop(a + d);
 }
 const TOC = {
+  mewing: () => { beep(3200, .25, 'sine', .03, .4); [220, 277, 330].forEach(f => beep(f, 1.2, 'sawtooth', .03, 1.2)); }, npc: () => { for (let i = 0; i < 12; i++) beep([660, 880, 660, 550][i % 4], .07, 'square', .05, i / 3); }, seis: () => [0, .27, .84, 1.11, 1.68, 1.95].forEach((w, i) => beep(i % 2 ? 392 : 330, .2, 'square', .06, .2 + w)),
+  aura: () => { for (let i = 0; i < 9; i++) { beep(110, .3, 'sine', .22, i * .5); beep([587, 698, 880][i % 3], .16, 'square', .05, i * .5 + .25); } }, duelo: () => [196, 233, 294, 392].forEach((f, i) => beep(f, .3, 'sawtooth', .06, i * .12)), crash: () => { for (let i = 0; i < 18; i++) beep(300 + Math.random() * 700, .09, 'sawtooth', .06, .1 + i * .17); },
   pedo: () => { for (let i = 0; i < 16; i++) beep(105 - i * 3 + Math.random() * 26, .055, 'sawtooth', .15, .7 + i * .042); }, llora: () => { for (let i = 0; i < 6; i++) [640, 560, 470].forEach((f, j) => beep(f, .13, 'triangle', .07, .3 + i * .48 + j * .1)); },
   beso: () => { beep(1500, .05, 'sine', .14, .75); beep(2300, .09, 'sine', .12, .8); }, muerto: () => { [392, 370, 349, 262].forEach((f, i) => beep(f, i === 3 ? .9 : .28, 'triangle', .1, i * .26)); beep(60, .25, 'sine', .3, .72); },
   risa: () => { for (let i = 0; i < 12; i++) beep(i % 4 === 3 ? 0.1 : 420 - (i % 4) * 45, .1, 'square', .045, .25 + i * .19); }, gallina: () => { for (let i = 0; i < 14; i++) beep(i % 4 === 3 ? 900 : 560, i % 4 === 3 ? .2 : .06, 'square', .04, .2 + i * .24); },
@@ -261,6 +265,26 @@ function gana(i, s) {
   else if (G.ph === 'ajuste' && G.v.includes(i)) { n = 30; t = ' de pésame'; }
   if (n) { Tienda.suma(n); setTimeout(() => flash('puntos', `+${n} puntos${t}`, 2200), 900); }
 }
+/* fiesta brainrot al ganar: el jazz se calla y vuelve luego */
+let jaleo = 0; const uno = L => L[Math.random() * L.length | 0];
+function fiesta(seg) { if (!ac || !U.snd || !window.Musica || !Musica.fiesta) return; const p = G.P[mySeat()]; Musica.fiesta(ac, p && p.sk === 'sahur' ? 'tung' : uno(Musica.ESTILOS), seg, .3, .35); jaleo = Date.now() + seg * 1000; setTimeout(() => dirty = true, seg * 1000 + 60); }
+const calla = () => { if (ac && jaleo > Date.now() && Musica.calla) Musica.calla(ac); jaleo = 0; };
+const seis7 = t => { flash('seis7', `<b>6</b><b>7</b><p>${t}</p>`, 2600); toque('seis'); };
+/* duelo de aura: cinco segundos dándole al botón; cada móvil cuenta lo suyo y se lo dice al otro */
+let duel = null, premio = 0;
+function duelo(con) {
+  const p = G.P.find(q => q.id === con); if (duel || !p || $('dlg').open || !andando()) return; const D = duel = { con, n: 0, su: p.b ? 16 + (Math.random() * 22 | 0) : null }, d = document.createElement('div'); d.id = 'duelo';
+  d.innerHTML = `<p>Duelo de aura con <b>${esc(p.n)}</b></p><button type="button">¡Farmea!<small>Toca sin parar</small></button><i></i>`; document.body.append(d);
+  const b = d.querySelector('button'); b.addEventListener('pointerdown', () => { if (D.fin) return; D.n = Math.min(70, D.n + 1); b.firstChild.data = '+' + fmt(D.n * 100); beep(300 + D.n * 14, .05, 'square', .05); }); b.addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); }); b.addEventListener('click', e => { if (!e.detail && !D.fin) D.n = Math.min(70, D.n + 1); });
+  const cierra = () => { d.remove(); duel = null; }, manda = () => { if (!p.b && room && !solo && conn === 'on') room.move(['farmea', con, D.n]); };
+  setTimeout(() => {
+    D.fin = 1; if (!andando()) return cierra(); manda(); setTimeout(manda, 500); const t0 = Date.now(), v = setInterval(() => {
+      if (D.su == null && Date.now() - t0 < 2500) return; clearInterval(v); cierra(); if (!andando()) return;
+      const g = D.su == null ? 0 : D.n - D.su, t = D.su == null ? `${esc(p.n)} se ha rajado` : g > 0 ? `Ganas: +${fmt(D.n * 100)} de aura` : g < 0 ? `Pierdes: ${esc(p.n)} tiene más aura` : 'Empate de aura'; flash('aviso', t, 3000);
+      if (g > 0) fiesta(3.5); else if (g < 0) sfx.lose(); if (g && Date.now() - premio > 60000) { premio = Date.now(); const n = g > 0 ? 25 : 5; Tienda.suma(n); flash('puntos', `+${n} puntos`, 2600); }
+    }, 100);
+  }, 5000);
+}
 let ropaT = 0;
 function ponRopa(ya) { const p = G.P[mySeat()]; if (!p || (p.sk || '') === Tienda.sk || (!ya && Date.now() - ropaT < 4000)) return; ropaT = Date.now(); send({ t: 'sk', v: Tienda.sk }); }
 const retratos = {};
@@ -275,17 +299,19 @@ function tienda(v) {
 let sk = '';
 function sounds() {
   const s = G.s, i = mySeat(), k = [G.mid, G.ph, G.blk, G.sub, s && s.k, s && G.game === 'pk' && s.t === i && s.tn].join('|');
-  if (k === sk) return; const first = !sk; sk = k; if (first) return;
+  if (k === sk) return; const first = !sk; sk = k; if (first) return; if (!(G.ph === 'end' || (s && s.k === 'res'))) calla();
   gana(i, s);
   if (G.ph === 'ajuste') { ajusteSon(); return; }
-  if (G.ph === 'end') { sfx.win(); burst('rain', 90); setTimeout(() => burst('coin', 40, .5, .45, 1.2), 500); return; }
+  if (G.ph === 'end') { sfx.win(); fiesta(10); burst('rain', 90); setTimeout(() => burst('coin', 40, .5, .45, 1.2), 500); return; }
   if (!s || G.ph !== 'play') return;
   if (G.sub === 1 && blkS !== G.mid + G.blk) { blkS = G.mid + G.blk; sfx.intro(); flash('splash', `${G.game === 'ru' ? wheel(null) : ''}<h2>${C.GAMES[G.game].n}</h2><p>Juego ${G.blk} de ${G.len}</p>`, calm.matches ? 1000 : 1900, cover(G.game)); }
   if (s.k === 'spin') for (let t = 0, d = .07; t < 5; t += d, d *= 1.075) beep(1500, .02, 'square', .035, t);
   if (s.k === 'res') {
     if (G.game === 'cr' && !s.all && Object.keys(s.b).length) { sfx.boom(); burst('spark', 36, .5, .7, 1.1); }
     const w = s.w[i], won = w > 0 && !(G.game === 'cr' && !s.o[i]);
-    if (won) { sfx.win(); burst('coin', Math.min(70, 16 + w / 12), .5, .5); if (G.game !== 'cr') flash('ban', sg(w), 1700); } else if (w < 0 && G.game !== 'cr') sfx.lose();
+    if ((G.game === 'ru' && (s.n === 6 || s.n === 7)) || (G.game === 'cr' && !s.all && s.m >= 6 && s.m < 8)) seis7(G.game === 'ru' ? 'Ha salido el ' + s.n : 'Os pillan en ×' + s.m.toFixed(2).replace('.', ','));
+    else if (i >= 0 && w && /67/.test(G.P[i].ch)) { Tienda.suma(67); seis7(`Tienes ${fmt(G.P[i].ch)} fichas: +67 puntos`); }
+    if (won) { sfx.win(); fiesta(Math.min(5, 3 + w / 250)); burst('coin', Math.min(70, 16 + w / 12), .5, .5); if (G.game !== 'cr') flash('ban', `${sg(w)}<small>${w >= 500 ? uno(['Aura infinita', 'Sigma del club', 'Los has mogueado']) : uno(['+1.000 de aura', 'Facto', 'Cocinaste'])}</small>`, 1700); } else if (w < 0 && G.game !== 'cr') { sfx.lose(); flash('aviso', uno(['−1.000 de aura', 'Skill issue', 'Eso ha sido muy Ohio', 'Te han cobrado la tasa Fanum', 'Momento NPC']), 1700); }
   }
   else if (G.game === 'pk' && s.k === 'bet' && s.t === i) { sfx.turn(); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
   else if (s.k === 'bet' && G.game !== 'pk') sfx.turn(); else sfx.card();
@@ -305,7 +331,7 @@ function render() {
   liga(); sounds(); if (my && (solo || conn === 'on')) ponRopa(); if (my && inG) despierto();
   if (U.rk !== rk()) { U.rk = rk(); if (U.rb.length) U.prev = U.rb; U.rb = s && G.game === 'ru' && s.b[i] ? copy(s.b[i]) : []; U.bet = my ? Math.min(my.ch, U.lb || 50) : 0; U.tn = 0; for (const k in seen) delete seen[k]; }
   const g = C.GAMES[G.game], pasea = andando(), aj = inG && G.ph === 'ajuste', viva = (pasea || aj) && salon === 'listo'; if ((pasea || aj) && !salon) abreSalon(); alSalon(i, viva); document.body.classList.toggle('paseo', viva); document.body.dataset.f = G.ph;
-  if (ac && window.Musica) Musica.toca(ac, !U.snd || (!my && !solo) || aj ? 0 : pasea ? .2 : .07);
+  if (ac && window.Musica) Musica.toca(ac, !U.snd || (!my && !solo) || aj || jaleo > Date.now() ? 0 : pasea ? .2 : .07);
   $('ttl').textContent = G.ph === 'play' && g ? `${g.n} ${G.sub}/${g.r}` : inG && G.ph !== 'end' ? `Juego ${G.blk} de ${G.len}` : pasea && !solo ? 'Sala ' + code : 'Casino de cuatro';
   $('quit').hidden = !my && !solo && conn !== 'on'; const gone = G.P.every((p, k) => p.b || away(k)); $('rst').hidden = !(solo || conn === 'on') || !G.P.length || (!my && !gone) || (!inG && !G.P.some((p, k) => p.b || away(k))); $('snd').setAttribute('aria-pressed', U.snd);
   const N = $('note'); N.hidden = !(solo || (conn === 'wait' && room && inG));
@@ -361,7 +387,7 @@ function mirando(i, my) { // quien aún no tiene sitio y llega entre dos juegos
 }
 function ranks(delta) {
   const L = G.P.map((p, i) => [p, i]).sort((a, b) => C.net(b[0]) - C.net(a[0])), M = Math.max(1, ...L.map(x => C.net(x[0])));
-  return `<div class="rank">${L.map(([p, i], k) => `<div>${av(p.a, COL[i])}<b>${esc(p.n)}${delta ? `<small class="${cls(C.net(p) - p.bs)}">${sg(C.net(p) - p.bs)}</small>` : `<small class="ti">${['Don', 'Consigliere', 'Capo', 'Soldado'][k]}</small>`}</b><span class="tot">${fmt(C.net(p))}</span><div class="bar"><i style="width:${Math.max(1, C.net(p) / M * 100)}%;background:${COL[i]}"></i></div></div>`).join('')}</div>`;
+  return `<div class="rank">${L.map(([p, i], k) => `<div>${av(p.a, COL[i])}<b>${esc(p.n)}${delta ? `<small class="${cls(C.net(p) - p.bs)}">${sg(C.net(p) - p.bs)}</small>` : `<small class="ti">${['Don, aura infinita', 'Consigliere sigma', 'Capo, le falta rizz', 'NPC'][k]}</small>`}</b><span class="tot">${fmt(C.net(p))}</span><div class="bar"><i style="width:${Math.max(1, C.net(p) / M * 100)}%;background:${COL[i]}"></i></div></div>`).join('')}</div>`;
 }
 /* alguien se queda sin fichas: Tung Tung Tung Sahur y los policías Seis y Siete saldan la cuenta, y la familia le despide */
 function ajuste(i) {
@@ -470,20 +496,21 @@ function home(L) {
     `${btn('crea', 'Crear sala', '', 'style="width:100%"')}<div class="row ent"><input id="code" maxlength="8" placeholder="Código" aria-label="Código de sala" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">${btn('entra', 'Entrar', 'lt')}</div><button class="tx" style="width:100%" data-a="solo">Practicar con bots</button>`];
 }
 /* ================= acciones ================= */
-const RULES = `<h2>Cómo se juega</h2><p>Todos empezáis con ${C.START} fichas. Gana quien tenga más al final.</p><h3>El salón</h3><p>Anda con el pulgar izquierdo y mira con el derecho. En ordenador, flechas o WASD y arrastrar con el ratón. Toca una mesa, o su nombre abajo, y vas solo.</p><p>Cuando estéis todos en la misma mesa, empieza el juego. Si ya está la mayoría, espera 25 segundos a los demás. No se repite la mesa que se acaba de jugar.</p><p>Mientras tanto, pide algo en la barra, mírate en el espejo o acércate a alguien para tocarle el hombro o empujarlo.</p><h3>Puntos y tienda</h3><p>Cada jugada da puntos: 10 por jugar, 25 o más por ganar, y un extra al acabar cada juego y la partida. Con ellos compras skins y animaciones en la tienda del salón. Se guardan en este móvil.</p><p>Si te quedas a cero, vienen a verte Tung Tung Tung Sahur y los policías Seis y Siete, y no lo cuentas. Tu primo hereda la silla con ${C.LOAN} fichas prestadas, que se descuentan al final.</p><h3>Ruleta</h3><p>Elige ficha y toca el tapete. Pleno paga 35 a 1, docena 2 a 1; rojo, negro, par, impar y mitades, 1 a 1.</p><h3>Blackjack</h3><p>Jugáis a la vez contra la banca, que se planta en 17. Blackjack paga 3 a 2. Puedes doblar y separar parejas.</p><h3>La fuga</h3><p>El premio crece mientras el coche huye. Bájate antes de que os pille la policía o lo pierdes todo. La mitad de las huidas no llega a ×2.</p><h3>Póker</h3><p>Texas Hold’em sin límite, cuatro manos. Las ciegas suben cada dos juegos. Si se acaba tu tiempo, pasas o no vas.</p><h3>La sala</h3><p>Uno crea la sala y pasa el enlace o el código de cinco letras. Si se te cierra la página, vuelve a abrir el enlace: tu sitio te espera.</p><h3>Si llega alguien tarde</h3><p>Puede sentarse en lugar de un bot y sigue con sus fichas. O pulsad la flecha circular para reiniciar la sala y dejar sitio.</p><h3>Si alguien se va</h3><p>Sale como ausente y la partida sigue sin esperarle. Al volver recupera su sitio y sus fichas.</p><div class="row"><button class="btn" data-a="close">Entendido</button></div>`;
+const RULES = `<h2>Cómo se juega</h2><p>Todos empezáis con ${C.START} fichas. Gana quien tenga más al final.</p><h3>El salón</h3><p>Anda con el pulgar izquierdo y mira con el derecho. En ordenador, flechas o WASD y arrastrar con el ratón. Toca una mesa, o su nombre abajo, y vas solo.</p><p>Cuando estéis todos en la misma mesa, empieza el juego. Si ya está la mayoría, espera 25 segundos a los demás. No se repite la mesa que se acaba de jugar.</p><p>Mientras tanto, pide algo en la barra, mírate en el espejo o acércate a alguien para tocarle el hombro, empujarlo o retarlo a un duelo de aura: cinco segundos tocando el botón, gana quien más toque.</p><p>Por el club andan seis bichos. Habla con todos y te llevas puntos. Y cuidado con lo que pides en la barra: cada bebida brainrot hace algo.</p><h3>Puntos y tienda</h3><p>Cada jugada da puntos: 10 por jugar, 25 o más por ganar, y un extra al acabar cada juego y la partida. Con ellos compras skins y animaciones en la tienda del salón. Se guardan en este móvil.</p><p>Si te quedas a cero, vienen a verte Tung Tung Tung Sahur y los policías Seis y Siete, y no lo cuentas. Tu primo hereda la silla con ${C.LOAN} fichas prestadas, que se descuentan al final.</p><h3>Ruleta</h3><p>Elige ficha y toca el tapete. Pleno paga 35 a 1, docena 2 a 1; rojo, negro, par, impar y mitades, 1 a 1.</p><h3>Blackjack</h3><p>Jugáis a la vez contra la banca, que se planta en 17. Blackjack paga 3 a 2. Puedes doblar y separar parejas.</p><h3>La fuga</h3><p>El premio crece mientras el coche huye. Bájate antes de que os pille la policía o lo pierdes todo. La mitad de las huidas no llega a ×2.</p><h3>Póker</h3><p>Texas Hold’em sin límite, cuatro manos. Las ciegas suben cada dos juegos. Si se acaba tu tiempo, pasas o no vas.</p><h3>La sala</h3><p>Uno crea la sala y pasa el enlace o el código de cinco letras. Si se te cierra la página, vuelve a abrir el enlace: tu sitio te espera.</p><h3>Si llega alguien tarde</h3><p>Puede sentarse en lugar de un bot y sigue con sus fichas. O pulsad la flecha circular para reiniciar la sala y dejar sitio.</p><h3>Si alguien se va</h3><p>Sale como ausente y la partida sigue sin esperarle. Al volver recupera su sitio y sus fichas.</p><div class="row"><button class="btn" data-a="close">Entendido</button></div>`;
 function dlg(h) { $('dlgb').innerHTML = h; $('dlg').showModal(); }
 const sendRb = ok => send({ t: 'rb', b: U.rb, ok: ok ? 1 : 0 });
 let rbT = 0; const lateRb = () => { clearTimeout(rbT); const k = rk(); rbT = setTimeout(() => { if (k === rk() && G.s && G.s.k === 'bet') sendRb(0); }, 350); };
 const ACT = {
   rules: () => dlg(RULES), close: () => $('dlg').close(),
-  snd: () => { U.snd = !U.snd; ls.set('snd', U.snd ? 1 : 0); },
+  snd: () => { U.snd = !U.snd; ls.set('snd', U.snd ? 1 : 0); if (!U.snd) calla(); },
   solo: goSolo, room: goRoom,
   quit: () => dlg(solo ? `<h2>¿Dejar la práctica?</h2><p>Se pierde esta partida de prueba.</p><div class="row"><button class="btn alt" data-a="close">Seguir</button><button class="btn" data-a="room">Dejarla</button></div>` : `<h2>Sala ${code}</h2>${G.ph === 'lobby' && mySeat() >= 0 ? `<div class="quien">${G.P.map((p, k) => `<div>${av(p.a, COL[k])}<b>${esc(p.n)}</b>${p.id !== me && (p.b || away(k)) ? `<button class="tx" data-a="kick" data-id="${esc(p.id)}">Quitar</button>` : ''}</div>`).join('')}</div>${largo()}` : ''}<p style="margin-top:12px">${G.ph === 'lobby' ? 'Si dejas tu sitio, queda libre para otra persona.' : 'Si dejas tu sitio, un bot sigue con tus fichas.'}</p><div class="row"><button class="btn alt" data-a="close">Seguir</button><button class="btn lt" data-a="leave">Dejar mi sitio</button></div><div class="row" style="margin-top:10px"><button class="btn alt" data-a="invita">Invitar</button><button class="btn alt" data-a="salir">Salir de la sala</button></div>${G.ph === 'lobby' ? '' : '<button class="tx" style="width:100%;margin-top:8px" data-a="ask">Reiniciar la sala para todos</button>'}<button class="tx" style="width:100%" data-a="plano">${salon === 'plano' ? 'Pasear en 3D' : 'Jugar sin 3D, si el móvil va lento'}</button>`),
   ask: () => { if ($('dlg').open) $('dlg').close(); dlg(`<h2>¿Reiniciar la sala?</h2><p>${G.ph === 'lobby' || G.ph === 'end' ? '' : 'La partida se acaba ahora, sin ganador. '}Se van los bots y los ausentes, y sus sitios quedan libres para tus amigos. El palmarés se conserva.</p><div class="row"><button class="btn alt" data-a="close">Cancelar</button><button class="btn" data-a="reset">Reiniciar</button></div>`); },
   reset: () => send({ t: 'reset' }),
   ir: v => { if (!C.open(G).includes(v)) return; if (salon === 'listo') Mundo.ir(v); else send({ t: 'sit', v }); }, sienta: v => send({ t: 'sit', v }), sitio: v => Mundo.sitio(v), gest: () => { U.gest = !U.gest; }, tienda: () => tienda(), secc: v => tienda(v),
   compra: v => { if (Tienda.compra(v)) { sfx.win(); if (v[0] === 's') { Tienda.viste(v.slice(2)); ponRopa(true); } else U.gest = true; } tienda(); }, viste: v => { Tienda.viste(v); ponRopa(true); tienda(); },
-  prueba: v => { $('dlg').close(); ACT.hace(v); }, hace: v => { if (Mundo.hace(v, ['empuja', 'toca', 'bofeton'].includes(v) ? junto : '')) toque(v); }, up: () => send({ t: 'up' }),
+  prueba: v => { $('dlg').close(); ACT.hace(v); }, hace: v => { if (v === 'duelo' && duel) return; const con = junto; if (Mundo.hace(v, ['empuja', 'toca', 'bofeton', 'duelo'].includes(v) ? con : '')) { toque(v); if (v === 'duelo') duelo(con); } },
+  habla: v => { const [, L] = Tienda.FAUNA[v], k = dicho[v] = ((dicho[v] ?? -1) + 1) % L.length; Mundo.habla(v); flash('aviso', L[k], 3400); [0, .12, .24, .4].forEach(w => beep(260 + Math.random() * 380, .09, 'square', .05, w)); const g = Tienda.cromo(v); if (g) { sfx.win(); flash('puntos', Tienda.album.length > 5 ? `Los seis bichos: +${g} puntos` : `Bicho ${Tienda.album.length} de 6: +${g} puntos`, 2600); dirty = true; } }, up: () => send({ t: 'up' }),
   plano: () => { ls.set('plano', salon === 'plano' ? 0 : 1); location.reload(); },
   crea: () => irA(Red.nuevo()),
   entra: () => { const c = Red.limpia(U.code), n = $('code'); if (c.length === Red.LARGO) return irA(c); n.focus(); n.value = ''; U.code = ''; n.placeholder = 'Son 5 letras'; },

@@ -23,7 +23,7 @@
   const mult = ms => Math.exp(GROW * Math.max(0, ms) / 1000);
 
   const fresh = () => ({ v: 1, ep: 0, rev: 0, ph: 'lobby', P: [], len: 6, ack: {}, blk: 0, sub: 0, dl: 0, t0: 0, now: 0 });
-  const SK = ['', 'preso', 'rosa', 'calzones', 'leopardo', 'flamenca', 'gallina', 'oro', 'sahur']; // ropa; solo adorno
+  const SK = ['', 'preso', 'rosa', 'calzones', 'leopardo', 'flamenca', 'gallina', 'oro', 'sahur', 'cappuccina', 'bobrito', 'bananini', 'patapim', 'tralalero', 'lirili']; // ropa; solo adorno
   const mkBot = G => {
     const b = BOTS.find(([n]) => !G.P.some(p => p.n === n)) || BOTS[0];
     return { id: 'bot-' + u32().toString(36), n: b[0], a: b[1], ch: START, d: 0, b: 1, mx: 0, bs: START, sk: rnd(3) ? '' : SK[1 + rnd(4)] };
