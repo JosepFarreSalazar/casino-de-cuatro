@@ -47,6 +47,26 @@ function banda(ac, out, t0) { // instrumentos
   };
 }
 window.Musica.ESTILOS = Object.keys(ESTILOS);
+/* el funk del Payaso 67: 32 pulsos que se graban una vez y dan vueltas. Compuesto aquí. */
+const PA = [0, -1, 0, 12, -1, 11, 7, -1, 8, -1, 7, 5, 3, -1, 2, -1], PB = [3, -1, 3, 15, -1, 14, 12, -1, 11, -1, 12, 11, 8, -1, 7, -1];
+ESTILOS.payaso = (k, S) => {
+  const q = 60 / 130 / 4; for (let i = 0; i < 128; i++) {
+    const p = i % 16, c = i >> 4, t = i * q, r = [38, 38, 34, 33][c % 4]; if (t >= S) break;
+    if ([0, 3, 6, 8, 11].includes(p) && !(c === 7 && p > 7)) k.bombo(t); if ([4, 7, 12, 15].includes(p)) k.palma(t, .55); if (p % 2) k.plato(t, .045); if ([0, 6, 10].includes(p)) k.grave(t, r - (p === 10 ? 5 : 0) + (p === 10 ? 12 : 0), q * 2.8);
+    const m = (c % 4 > 1 ? PB : PA)[p]; if (m >= 0) { k.cencerro(t, 62 + m, .26); if (c > 3) k.acordeon(t, 74 + m, q * 1.4); }
+    if ((c < 2 || c === 4) && (p === 4 || p === 12)) { k.voz(t, p === 4 ? 50 : 55); k.voz(t + q * 1.2, p === 4 ? 53 : 60); } if (c === 3 && p % 2 === 0) k.voz(t, 65 - p / 2); if (c === 7 && p > 7 && p % 2 === 0) k.bocina(t);
+  }
+};
+const DURA = 128 * 60 / 130 / 4; let cbuf = null, cgan = null, cson = null, ct0 = 0, cmat = 0;
+window.Musica.circo = (ac, v) => { // v: 0 a 1 según lo cerca que estés
+  if (!cbuf) { if (v) { cbuf = 1; const o = new OfflineAudioContext(1, Math.ceil(DURA * ac.sampleRate), ac.sampleRate), w = o.createWaveShaper(), g = o.createGain(), cu = new Float32Array(513); for (let i = 0; i < 513; i++) cu[i] = Math.tanh((i / 256 - 1) * 2.2); w.curve = cu; g.gain.value = .5; g.connect(w).connect(o.destination); ESTILOS.payaso(banda(o, g, 0), DURA); o.startRendering().then(b => { cbuf = b; const x = window.Musica.vc; window.Musica.vc = -1; window.Musica.circo(ac, x); }, () => { cbuf = null; }); } window.Musica.vc = v; return; }
+  if (cbuf === 1 || window.Musica.vc === v) { window.Musica.vc = v; return; } window.Musica.vc = v;
+  if (!cgan) { cgan = ac.createGain(); cgan.gain.value = 0; cgan.connect(ac.destination); }
+  if (v > 0 && !cson) { cson = ac.createBufferSource(); cson.buffer = cbuf; cson.loop = true; cson.connect(cgan); cson.start(); ct0 = ac.currentTime; }
+  cgan.gain.setTargetAtTime(v * .34, ac.currentTime, .15); clearTimeout(cmat); if (!v) cmat = setTimeout(() => { if (cson) { cson.stop(); cson = null; } }, 1200);
+};
+window.Musica.compas = ac => cson ? ac.currentTime - ct0 : null;
+window.Musica.prueba = ac => { ESTILOS.payaso(banda(ac, ac.destination, 0), DURA); };
 window.Musica.fiesta = (ac, est, seg = 5, vol = .3, cuando = 0) => {
   window.Musica.calla(ac); const g = ac.createGain(), w = ac.createWaveShaper(), c = ac.createDynamicsCompressor(), T = ac.currentTime + .05 + cuando, cu = new Float32Array(513); for (let i = 0; i < 513; i++) cu[i] = Math.tanh((i / 256 - 1) * 2.2);
   w.curve = cu; c.threshold.value = -14; c.ratio.value = 8; w.connect(c).connect(g).connect(ac.destination); const pre = ac.createGain(); pre.gain.value = .55; pre.connect(w);

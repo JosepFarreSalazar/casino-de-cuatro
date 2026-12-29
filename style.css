@@ -287,3 +287,5 @@ body[data-g=ajuste] #stage{display:flex;flex-direction:column;justify-content:fl
 #duelo small{display:block;font-size:16px;font-weight:500}#duelo i{display:block;height:4px;margin-top:10px;background:var(--g1);transform-origin:left;animation:gasta 5s linear both}
 @keyframes gasta{to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:reduce){#seis7 b{animation:none}}
+.nav.cin{grid-template-columns:repeat(5,minmax(0,1fr));margin-top:7px}.nav.cin button{font-size:15px;padding:0 2px}
+#tele{position:fixed;left:8px;top:150px;z-index:12;background:#000;box-shadow:0 0 0 1px var(--g2),0 10px 26px #000}#tele iframe{display:block;border:0;width:200px;height:200px}
