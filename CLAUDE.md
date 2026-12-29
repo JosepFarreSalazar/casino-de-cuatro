@@ -13,8 +13,9 @@ Es passeja en primera persona per un club dels anys 30 i es veu els altres. Quan
 - Al saló es pot demanar a la barra (begudes sense alcohol), empènyer i tocar els altres, i fer gestos davant del mirall. Els gestos van per `room.move(['empuja', id, dx, dz])`; cada mòbil només es mou a si mateix (i als bots).
 - **Punts** (a part de les fitxes): per jugar, guanyar i quedar amunt (`gana` a `app.js`). Compren skins i animacions a la botiga. Punts i compres es guarden al mòbil (`localStorage`); la skin posada viatja a `G.P[i].sk`.
 - To de les animacions: gamberro i descarat, mai sexual.
-- **Payaso 67** (personatge d'Alejo Igoa): carpa annexa a l'oest (`ANEXO` i `circo()` a `salon.js`, coreografia a `show()` de `mundo.js`). La música pròpia (`Musica.circo`) puja segons la distància; la cançó del vídeo només surt pel reproductor visible de YouTube (`tele()` a `app.js`), mai copiada al repo.
-- **Brainrot:** sis bitxos al saló (`FAUNA` a `mundo.js` i `tienda.js`; parlar-hi dona punts), begudes amb efecte (`bebe4`-`bebe8`), duels d'aura (gest `duelo` i missatge `farmea` amb els tocs), festa musical en guanyar (`Musica.fiesta`) i sorpresa 6-7. Tot fet per nosaltres: res d'àudios ni cançons originals (drets i lletres ofensives), i sense Bombardiro Crocodilo (es burla de Gaza).
+- **Payaso 67** (personatge d'Alejo Igoa): carpa annexa a l'oest (`ANEXO` i `circo()` a `salon.js`, coreografia a `show()` de `mundo.js`). El volum puja segons la distància; la música pròpia (`Musica.circo`) és la reserva si YouTube no arrenca; la cançó del vídeo és la que sona per defecte, només pel reproductor visible de YouTube (`tele()` a `app.js`), mai copiada al repo.
+- **Brainrot:** sis bitxos (`FAUNA`), cadascun amb un joc (`TRATO` a `app.js`; `juegos()` a `mundo.js`): carrera, ball de memòria, barret perdut, trile, pells de plàtan (gestos `piel` i `cae`, les veu tothom) i aturar el temps (`tiempo`). Begudes amb efecte, duels d'aura (`duelo`, `farmea`), festa musical en guanyar i sorpresa 6-7. Res d'àudios ni cançons originals al repo, i sense Bombardiro Crocodilo (es burla de Gaza).
+- Qui rep una empenta cau i es queda on cau; els bots s'aixequen i te la tornen.
 
 ## Arquitectura
 HTML, CSS i JS estàtics, sense compilació ni servidor propi.

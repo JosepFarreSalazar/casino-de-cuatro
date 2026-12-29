@@ -16,12 +16,12 @@ const n0 = Number(ls.get('pts', 100)), T = window.Tienda = {
   album: (x => Array.isArray(x) ? x : [])(ls.get('album', [])),
   cromo(k) { if (T.album.includes(k)) return 0; T.album.push(k); ls.set('album', T.album); const n = T.album.length >= 6 ? 367 : 40; T.suma(n); return n; }, // hablar con cada bicho
   FAUNA: {
-    bobrito: ['Bobrito Bandito', ['Yo no robo. Cobro la tasa Fanum.', 'Bonito coche. Lástima que sea mío.', 'Dame el 67 por ciento y no he visto nada.']],
-    cappuccina: ['Ballerina Cappuccina', ['Mimimimi. Con espuma, por favor.', 'Mi ex era ninja. No se lo vi venir.', 'Bailo mejor que tú apuestas.']],
-    bananini: ['Chimpanzini Bananini', ['Me pelo, pero no me rompo.', '¡Uh, uh! Eso en mono es all-in.', 'Tu estrategia es muy Ohio.']],
-    patapim: ['Brr Brr Patapim', ['Brr, brr. ¿Has visto mi sombrero?', 'Con estos pies no hay quien me eche.', 'Tócame las hojas. Las hojas.']],
-    tralalero: ['Tralalero Tralala', ['Tres zapatillas. Pagué dos.', 'Corro más que La fuga.', 'Aquí el pez gordo soy yo.']],
-    lirili: ['Lirili Larila', ['Paro el tiempo, no tus pérdidas.', 'Sandalias en un club. Eso es aura.', 'Un elefante no olvida lo que debes.']],
+    bobrito: ['Bobrito Bandito', ['Yo no robo. Cobro la tasa Fanum.', 'Bonito coche. Lástima que sea mío.', 'Dame el 67 por ciento y no he visto nada.'], 'Jugar al trile con Bobrito'],
+    cappuccina: ['Ballerina Cappuccina', ['Mimimimi. Con espuma, por favor.', 'Mi ex era ninja. No se lo vi venir.', 'Bailo mejor que tú apuestas.'], 'Bailar con Cappuccina'],
+    bananini: ['Chimpanzini Bananini', ['Me pelo, pero no me rompo.', '¡Uh, uh! Eso en mono es all-in.', 'Tres pieles. Tú sabrás a quién.'], 'Pedirle plátanos a Bananini'],
+    patapim: ['Brr Brr Patapim', ['Brr, brr. ¡Me han robado el sombrero!', 'Se me cayó. Tengo los pies grandes, no la vista.', 'Sin sombrero soy solo un árbol con nariz.'], 'Buscar el sombrero de Patapim'],
+    tralalero: ['Tralalero Tralala', ['Tres zapatillas. Pagué dos.', 'Corro más que La fuga.', 'Aquí el pez gordo soy yo.'], 'Echar una carrera a Tralalero'],
+    lirili: ['Lirili Larila', ['Paro el tiempo, no tus pérdidas.', 'Sandalias en un club. Eso es aura.', 'Cinco segundos. Empuja a quien quieras.'], 'Parar el tiempo con Lirili'],
   },
   viste(s) { if (s && !T.tiene('s.' + s)) return; T.sk = s; ls.set('sk', s); },
 };
